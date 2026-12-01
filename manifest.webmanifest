@@ -1,0 +1,18 @@
+{
+  "id": "./",
+  "name": "Daily Wallet",
+  "short_name": "Daily Wallet",
+  "description": "A daily-allowance budget. Every day adds your budget, spending subtracts, and leftovers carry over.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#EDF0F4",
+  "theme_color": "#0A8F62",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "apple-touch-icon.png", "sizes": "180x180", "type": "image/png", "purpose": "any" }
+  ]
+}

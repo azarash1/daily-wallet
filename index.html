@@ -1,0 +1,1914 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Daily Wallet">
+<meta name="theme-color" content="#0A8F62">
+<title>Daily Wallet</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap" rel="stylesheet">
+<style>
+:root {
+  color-scheme: light;
+  --bg: #EDF0F4;
+  --surface: #FFFFFF;
+  --surface-2: #F4F6F9;
+  --ink: #17213A;
+  --ink-2: #3A455E;
+  --muted: #687287;
+  --line: #DDE2EA;
+  --good: #0A8F62;
+  --warn: #E39A0E;
+  --bad: #D63E36;
+  --on-accent: #FFFFFF;
+  --scrim: rgba(12, 17, 30, .48);
+  --hero: var(--good);
+  --hero-ink: #FFFFFF;
+  --top-strip: var(--bg);
+  --font: "Archivo", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", system-ui, -apple-system, "Segoe UI", sans-serif;
+  box-sizing: border-box;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #0E1420;
+    --surface: #172033;
+    --surface-2: #1D2740;
+    --ink: #EEF1F7;
+    --ink-2: #C6CCD9;
+    --muted: #8D96A9;
+    --line: #29344B;
+    --good: #18A574;
+    --warn: #EAA524;
+    --bad: #E2554C;
+    --on-accent: #FFFFFF;
+    --scrim: rgba(0, 0, 0, .6);
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0E1420;
+  --surface: #172033;
+  --surface-2: #1D2740;
+  --ink: #EEF1F7;
+  --ink-2: #C6CCD9;
+  --muted: #8D96A9;
+  --line: #29344B;
+  --good: #18A574;
+  --warn: #EAA524;
+  --bad: #E2554C;
+  --on-accent: #FFFFFF;
+  --scrim: rgba(0, 0, 0, .6);
+}
+*, *::before, *::after { box-sizing: inherit; }
+html { scroll-padding-top: env(safe-area-inset-top, 0px); background: var(--bg); -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: var(--font); font-size: 16px; line-height: 1.45;
+  font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+body.state-good { --hero: var(--good); --hero-ink: #FFFFFF; }
+body.state-warn { --hero: var(--warn); --hero-ink: #2A1C00; }
+body.state-bad  { --hero: var(--bad);  --hero-ink: #FFFFFF; }
+body.on-home { --top-strip: var(--hero); }
+body::before {
+  content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px);
+  z-index: 10; background: var(--top-strip); transition: background .4s;
+}
+body.locked { overflow: hidden; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid color-mix(in srgb, var(--ink) 55%, transparent); outline-offset: 2px; }
+img, svg { max-width: 100%; }
+h1, h2, h3 { margin: 0; line-height: 1.2; }
+
+#app { max-width: 540px; margin: 0 auto; padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
+.view[hidden] { display: none; }
+
+/* ---------- hero ---------- */
+.hero {
+  background: var(--hero); color: var(--hero-ink);
+  padding: 16px 22px 22px; border-radius: 0 0 34px 34px;
+  transition: background .4s, color .4s;
+}
+.hero-top { display: flex; justify-content: space-between; gap: 12px; font-size: 15px; font-weight: 500; }
+.hero-top span:last-child { opacity: .78; }
+.hero-label { margin: 26px 0 0; font-size: 15px; font-weight: 600; opacity: .9; }
+.hero-num {
+  margin: 4px 0 18px; font-stretch: 125%; font-weight: 800;
+  font-size: clamp(54px, 17.5vw, 80px); line-height: .95; letter-spacing: -.025em;
+  white-space: nowrap;
+}
+.meter { height: 12px; border-radius: 99px; background: color-mix(in srgb, var(--hero-ink) 22%, transparent); overflow: hidden; }
+.meter > span { display: block; height: 100%; background: var(--hero-ink); border-radius: inherit; transition: width .6s cubic-bezier(.2,.8,.2,1); }
+.hero-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 16px 0 0; }
+.hero-stats div { min-width: 0; }
+.hero-stats dt { font-size: 12.5px; opacity: .8; }
+.hero-stats dd { margin: 2px 0 0; font-weight: 700; font-stretch: 112%; font-size: 17px; white-space: nowrap; }
+.charge-chip {
+  display: inline-block; margin-left: 10px; vertical-align: middle;
+  font-size: 14px; font-weight: 700; font-stretch: 100%; letter-spacing: 0;
+  padding: 3px 9px; border-radius: 99px; background: color-mix(in srgb, var(--hero-ink) 18%, transparent);
+  animation: chip 1.6s ease forwards;
+}
+@keyframes chip { 0% { opacity: 0; transform: translateY(6px); } 15%, 75% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+
+/* ---------- page sections ---------- */
+.month { padding: 22px 22px 8px; }
+.row-between { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.month h2, .page-head h1 { font-stretch: 112%; font-weight: 750; }
+.month h2 { font-size: 20px; }
+.pill { font-size: 14px; font-weight: 700; padding: 4px 10px; border-radius: 99px; white-space: nowrap; }
+.pill.good { background: color-mix(in srgb, var(--good) 16%, transparent); color: var(--good); }
+.pill.bad { background: color-mix(in srgb, var(--bad) 16%, transparent); color: var(--bad); }
+.mbar { position: relative; height: 14px; border-radius: 4px; background: var(--surface); margin: 14px 0 12px; overflow: hidden; box-shadow: inset 0 0 0 1px var(--line); }
+.mbar span { position: absolute; left: 0; top: 0; bottom: 0; }
+.mbar .unlocked { background: color-mix(in srgb, var(--good) 28%, var(--surface)); }
+.mbar .used { background: var(--ink); }
+.mbar .used.over { background: var(--bad); }
+.trio { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 0; }
+.trio dt { font-size: 12.5px; color: var(--muted); }
+.trio dd { margin: 2px 0 0; font-weight: 700; font-stretch: 108%; white-space: nowrap; }
+.pace { margin: 14px 0 0; font-size: 15px; color: var(--ink-2); max-width: 46ch; }
+.pace b { color: var(--ink); font-weight: 700; }
+
+.panel { margin: 14px 14px 0; background: var(--surface); border-radius: 22px; padding: 18px 18px 16px; }
+.panel > h3, .panel-head h3 { font-size: 16px; font-weight: 700; font-stretch: 105%; }
+.panel-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 10px; }
+.panel-head span { font-weight: 700; color: var(--muted); }
+
+.week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; margin-top: 12px; align-items: end; }
+.wk { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.wk-track { position: relative; width: 100%; height: 78px; border-radius: 8px; background: var(--surface-2); overflow: hidden; }
+.wk-bar { position: absolute; left: 0; right: 0; bottom: 0; background: var(--ink); border-radius: 8px 8px 0 0; }
+.wk-bar.over { background: var(--bad); }
+.wk-line { position: absolute; left: 0; right: 0; border-top: 2px dashed color-mix(in srgb, var(--good) 75%, transparent); }
+.wk-label { font-size: 12px; color: var(--muted); }
+.wk.is-today .wk-label { color: var(--ink); font-weight: 700; }
+.wk.off .wk-track { background: transparent; box-shadow: inset 0 0 0 1px var(--line); }
+
+/* expense rows */
+.exp-list { list-style: none; margin: 0; padding: 0; }
+.exp-list li + li { border-top: 1px solid var(--line); }
+.exp { width: 100%; display: flex; align-items: center; gap: 12px; padding: 11px 0; background: none; border: 0; text-align: left; }
+.exp-ico { flex: none; width: 40px; height: 40px; border-radius: 13px; display: grid; place-items: center; font-size: 20px; background: color-mix(in srgb, var(--c) 20%, var(--surface)); }
+.exp-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.exp-title { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.exp-sub { font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.exp-amt { font-weight: 700; font-stretch: 108%; white-space: nowrap; }
+.empty { margin: 4px 0 2px; color: var(--muted); font-size: 15px; }
+
+/* page heads */
+.page-head { padding: 18px 22px 4px; display: flex; flex-direction: column; gap: 12px; }
+.page-head h1 { font-size: 30px; }
+.month-switch { display: flex; align-items: center; justify-content: space-between; background: var(--surface); border-radius: 16px; padding: 4px; }
+.month-switch span { font-weight: 700; font-stretch: 108%; }
+.icon-btn { width: 44px; height: 40px; border: 0; border-radius: 12px; background: none; display: grid; place-items: center; color: var(--ink); }
+.icon-btn:disabled { opacity: .25; cursor: default; }
+
+/* result block in insights */
+.result { margin: 14px 14px 0; border-radius: 24px; padding: 20px; color: var(--on-accent); background: var(--good); }
+.result.bad { background: var(--bad); }
+.result p { margin: 0; }
+.result .r-label { font-size: 14px; font-weight: 600; opacity: .9; }
+.result .r-num { font-stretch: 125%; font-weight: 800; font-size: clamp(42px, 13vw, 58px); line-height: 1; margin: 6px 0 10px; letter-spacing: -.02em; }
+.result .r-text { font-size: 15px; opacity: .95; max-width: 44ch; }
+
+.chart { display: block; width: 100%; height: auto; overflow: visible; }
+.chart .ax { font: 500 10px var(--font); fill: var(--muted); }
+.chart .val { font: 700 11px var(--font); fill: var(--ink); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 8px; font-size: 13px; color: var(--muted); }
+.legend i { display: inline-block; width: 14px; height: 0; border-top: 2px dashed var(--good); vertical-align: middle; margin-right: 6px; }
+.legend b { display: inline-block; width: 10px; height: 10px; border-radius: 3px; vertical-align: -1px; margin-right: 6px; }
+
+.donut-wrap { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+.donut-wrap svg { flex: none; width: 116px; height: 116px; }
+.cat-legend { flex: 1; min-width: 170px; list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 9px; }
+.cat-legend li { display: grid; grid-template-columns: 10px 1fr auto; column-gap: 8px; align-items: center; font-size: 14px; }
+.cat-legend .dot { width: 10px; height: 10px; border-radius: 3px; background: var(--c); }
+.cat-legend .nm { min-width: 0; overflow-wrap: anywhere; line-height: 1.25; }
+.cat-legend .am { font-weight: 700; white-space: nowrap; text-align: right; }
+.cat-legend .pc { grid-column: 2 / 4; color: var(--muted); font-size: 12.5px; }
+.cat-legend .pc span { display: inline-block; height: 4px; border-radius: 2px; background: var(--c); margin-right: 6px; vertical-align: middle; opacity: .7; }
+
+.cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+.cal-h { text-align: center; font-size: 12px; color: var(--muted); padding-bottom: 2px; }
+.cal-d {
+  aspect-ratio: 1; border: 0; border-radius: 10px; font-size: 13px; font-weight: 600;
+  background: var(--surface-2); color: var(--ink); display: grid; place-items: center; padding: 0;
+}
+.cal-d.light { color: #fff; }
+.cal-d.pre { background: transparent; color: var(--muted); font-weight: 400; }
+.cal-d.future { background: transparent; box-shadow: inset 0 0 0 1px var(--line); color: var(--muted); font-weight: 400; }
+.cal-d.today { box-shadow: 0 0 0 2px var(--ink); }
+.cal-d.sel { outline: 2px solid var(--ink); outline-offset: 1px; }
+.cal-note { margin: 12px 0 0; font-size: 14px; color: var(--ink-2); min-height: 1.4em; }
+
+.facts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 14px 14px 0; }
+.fact { background: var(--surface); border-radius: 18px; padding: 14px 16px; display: flex; flex-direction: column; gap: 2px; }
+.fact-num { font-stretch: 118%; font-weight: 800; font-size: 24px; line-height: 1.1; }
+.fact-label { font-size: 13px; color: var(--muted); }
+.fact-sub { font-size: 12.5px; color: var(--muted); }
+
+/* history ledger */
+.sum3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 14px 22px 0; }
+.sum3 dt { font-size: 12.5px; color: var(--muted); }
+.sum3 dd { margin: 2px 0 0; font-weight: 750; font-stretch: 110%; font-size: 18px; white-space: nowrap; }
+.ledger { padding: 8px 10px 6px; }
+.lgrid { display: grid; grid-template-columns: 1.25fr 1fr 1fr 1.1fr; align-items: center; gap: 6px; }
+.lhead { font-size: 12px; color: var(--muted); padding: 6px 8px; }
+.lhead span:not(:first-child), .lrow span:not(:first-child) { text-align: right; }
+.lrow { width: 100%; border: 0; background: none; padding: 11px 8px; border-top: 1px solid var(--line); text-align: left; font-size: 14.5px; border-radius: 0; }
+.lrow .ld { font-weight: 650; }
+.lrow .ld small { color: var(--muted); font-weight: 400; margin-left: 4px; }
+.lrow .la { color: var(--good); }
+.lrow .ls { color: var(--ink-2); }
+.lrow .lb { font-weight: 750; font-stretch: 108%; }
+.pos { color: var(--good); }
+.neg { color: var(--bad); }
+.lrow[aria-expanded="true"] { background: var(--surface-2); border-radius: 12px; border-top-color: transparent; }
+.ldetail { padding: 0 8px 8px 8px; }
+.ldetail .empty { font-size: 14px; padding: 6px 0; }
+
+/* settings */
+.set h3 { margin-bottom: 12px; }
+.help { margin: 4px 0 0; font-size: 13px; color: var(--muted); max-width: 52ch; }
+.amt-line { display: flex; align-items: center; gap: 4px; border-bottom: 2px solid var(--line); padding: 2px 0 6px; }
+.amt-line span { font-size: 28px; font-weight: 700; font-stretch: 120%; color: var(--muted); }
+.amt-line input { width: 100%; border: 0; background: none; font-size: 30px; font-weight: 800; font-stretch: 120%; padding: 0; outline: none; min-width: 0; }
+.seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: var(--surface-2); padding: 4px; border-radius: 14px; gap: 4px; margin-top: 10px; }
+.seg button { border: 0; background: none; padding: 9px 6px; border-radius: 10px; font-weight: 600; font-size: 14.5px; color: var(--muted); }
+.seg button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+.set-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 12px 0; }
+.set-row + .set-row { border-top: 1px solid var(--line); }
+.set-row > span:first-child { display: flex; flex-direction: column; font-weight: 600; }
+.set-row small { font-weight: 400; color: var(--muted); font-size: 13px; margin-top: 2px; }
+.set-row input[type="date"] { border: 1px solid var(--line); border-radius: 10px; padding: 7px 8px; background: var(--surface-2); font-size: 16px; min-width: 0; }
+.goal-in { display: flex; align-items: center; gap: 2px; border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; background: var(--surface-2); }
+.goal-in input { width: 86px; border: 0; background: none; font-size: 16px; font-weight: 700; text-align: right; outline: none; }
+.switch { appearance: none; -webkit-appearance: none; flex: none; width: 52px; height: 32px; border-radius: 99px; background: var(--line); position: relative; margin: 0; cursor: pointer; transition: background .2s; }
+.switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 26px; height: 26px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: transform .2s; }
+.switch:checked { background: var(--good); }
+.switch:checked::after { transform: translateX(20px); }
+.cat-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.cat-row { display: grid; grid-template-columns: 40px 48px 1fr 40px; gap: 8px; align-items: center; }
+.cat-color { width: 40px; height: 40px; border-radius: 12px; border: 0; background: var(--c); }
+.cat-row input { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; background: var(--surface-2); font-size: 16px; min-width: 0; width: 100%; }
+.cat-row .cat-emoji { text-align: center; padding: 8px 4px; }
+.cat-del { width: 40px; height: 40px; border: 0; border-radius: 12px; background: none; color: var(--muted); font-size: 22px; }
+.sync { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; font-size: 14px; color: var(--ink-2); }
+.sync::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--muted); flex: none; }
+.sync.ok::before { background: var(--good); }
+.sync.warn::before { background: var(--warn); }
+
+/* buttons */
+.primary { width: 100%; border: 0; border-radius: 16px; background: var(--ink); color: var(--bg); font-weight: 700; font-size: 17px; padding: 15px 18px; }
+.primary:disabled { opacity: .4; cursor: default; }
+.secondary { width: 100%; border: 1.5px solid var(--line); border-radius: 16px; background: none; font-weight: 600; padding: 13px 18px; }
+.data-btns { display: grid; gap: 10px; }
+.ghost { border: 0; background: none; font-weight: 600; color: var(--ink-2); padding: 8px 4px; }
+.link-danger { border: 0; background: none; color: var(--bad); font-weight: 600; padding: 12px 0 0; }
+.add-cat { margin-top: 10px; }
+.btn-row { display: flex; gap: 10px; margin-top: 14px; }
+
+/* tab bar */
+.tabbar {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
+  background: color-mix(in srgb, var(--surface) 90%, transparent);
+  -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+  border-top: 1px solid var(--line);
+  padding: 4px 8px calc(4px + env(safe-area-inset-bottom, 0px));
+}
+.tabbar-in { max-width: 540px; margin: 0 auto; display: grid; grid-template-columns: repeat(5, 1fr); align-items: center; }
+.tab { border: 0; background: none; color: var(--muted); display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 11px; font-weight: 600; padding: 6px 0 4px; }
+.tab svg { width: 24px; height: 24px; }
+.tab[aria-current="page"] { color: var(--ink); }
+.fab { justify-self: center; width: 60px; height: 60px; border-radius: 21px; border: 0; background: var(--ink); color: var(--bg); display: grid; place-items: center; transform: translateY(-12px); box-shadow: 0 6px 18px color-mix(in srgb, var(--ink) 28%, transparent); }
+.fab svg { width: 28px; height: 28px; }
+
+/* overlays and sheets */
+.overlay { position: fixed; inset: 0; z-index: 50; display: flex; align-items: flex-end; justify-content: center; background: var(--scrim); }
+.overlay[hidden], .scanner[hidden], .setup[hidden] { display: none; }
+.overlay.center { align-items: center; padding: 24px; }
+.sheet {
+  width: 100%; max-width: 540px; max-height: calc(100% - env(safe-area-inset-top, 0px) - 10px); overflow-y: auto; overscroll-behavior: contain;
+  background: var(--surface); border-radius: 28px 28px 0 0;
+  padding: 8px 20px calc(18px + env(safe-area-inset-bottom, 0px));
+  animation: rise .3s cubic-bezier(.2,.8,.2,1);
+}
+@keyframes rise { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+.grab { width: 40px; height: 5px; border-radius: 9px; background: var(--line); margin: 0 auto 10px; }
+.sheet-head { display: flex; justify-content: space-between; align-items: center; }
+.sheet-head h2 { font-size: 20px; font-stretch: 110%; font-weight: 750; }
+.amount-field { display: flex; align-items: baseline; gap: 6px; margin: 16px 0 4px; padding-bottom: 8px; border-bottom: 2px solid var(--line); }
+.amount-field:focus-within { border-bottom-color: var(--ink); }
+.amount-field .yen { font-size: 34px; font-weight: 700; font-stretch: 125%; color: var(--muted); }
+.amount-field input { flex: 1; min-width: 0; border: 0; outline: none; background: none; font-size: 52px; font-weight: 800; font-stretch: 125%; letter-spacing: -.02em; padding: 0; }
+.field-err { margin: 6px 0 0; color: var(--bad); font-size: 14px; font-weight: 600; }
+.scan-btn { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; margin-top: 14px; padding: 13px; border-radius: 16px; border: 1.5px dashed color-mix(in srgb, var(--ink) 35%, transparent); background: var(--surface-2); font-weight: 700; }
+.scan-btn[hidden] { display: none; }
+.scan-btn svg { width: 22px; height: 22px; }
+.tip { margin: 8px 2px 0; font-size: 13px; color: var(--muted); }
+.field-label { font-size: 14px; font-weight: 700; margin: 18px 0 8px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { border: 1.5px solid var(--line); background: var(--surface); border-radius: 99px; padding: 8px 13px; font-weight: 600; font-size: 14.5px; }
+.chip[aria-pressed="true"] { background: var(--c); border-color: var(--c); color: #fff; }
+.field { display: flex; flex-direction: column; gap: 6px; margin-top: 14px; font-size: 14px; font-weight: 700; }
+.field input { font-weight: 400; font-size: 16px; padding: 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface-2); min-width: 0; width: 100%; }
+.sheet-actions { display: flex; gap: 10px; margin-top: 20px; }
+.sheet-actions .danger { flex: none; border: 0; border-radius: 16px; background: color-mix(in srgb, var(--bad) 14%, transparent); color: var(--bad); font-weight: 700; padding: 0 18px; }
+.sheet-actions .danger[hidden] { display: none; }
+
+.dialog { width: 100%; max-width: 360px; background: var(--surface); border-radius: 22px; padding: 22px; animation: rise .2s ease; }
+.dialog p { margin: 0 0 18px; font-size: 16px; }
+.dialog .btn-row button { flex: 1; }
+.dialog .warn-btn { border: 0; border-radius: 16px; background: var(--bad); color: #fff; font-weight: 700; padding: 13px; }
+
+/* scanner */
+.scanner { position: fixed; inset: 0; z-index: 60; background: #05070C; color: #fff; display: flex; flex-direction: column; }
+.scan-stage { position: relative; flex: 1; overflow: hidden; }
+.scan-stage video, .scan-stage img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.scan-stage img { object-fit: contain; }
+.scan-stage img[hidden], .scan-stage video[hidden] { display: none; }
+.scanner.reviewing .scan-frame { display: none; }
+.scan-frame {
+  position: absolute; left: 9%; right: 9%; top: calc(env(safe-area-inset-top, 0px) + 72px); bottom: 64px;
+  border: 2.5px solid rgba(255,255,255,.95); border-radius: 22px;
+  box-shadow: 0 0 0 200vmax rgba(5, 7, 12, .42); overflow: hidden;
+}
+.scan-line { position: absolute; left: 0; right: 0; height: 3px; top: 0; background: linear-gradient(90deg, transparent, #fff, transparent); opacity: 0; }
+.scanner.reading .scan-line { opacity: 1; animation: sweep 1.6s ease-in-out infinite alternate; }
+@keyframes sweep { from { top: 4%; } to { top: 94%; } }
+.scan-msg { position: absolute; left: 20px; right: 20px; bottom: 18px; margin: 0; text-align: center; font-weight: 600; font-size: 15px; text-shadow: 0 1px 6px rgba(0,0,0,.6); }
+.scan-close { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 14px); left: 14px; width: 44px; height: 44px; border-radius: 14px; border: 0; background: rgba(255,255,255,.16); color: #fff; font-size: 26px; line-height: 1; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+.scan-bar { display: flex; gap: 10px; padding: 14px 16px calc(14px + env(safe-area-inset-bottom, 0px)); background: #05070C; }
+.scan-bar button { flex: 1; border-radius: 16px; padding: 15px 10px; font-weight: 700; font-size: 16px; }
+.scan-bar button[hidden] { display: none; }
+.scan-bar .sb-main { background: #fff; color: #0A0F1C; border: 0; }
+.scan-bar .sb-alt { background: rgba(255,255,255,.12); color: #fff; border: 0; }
+.scan-bar .sb-main:disabled { opacity: .4; }
+.review {
+  position: absolute; left: 0; right: 0; bottom: 0; max-height: 88%; overflow-y: auto; overscroll-behavior: contain;
+  background: var(--surface); color: var(--ink); border-radius: 28px 28px 0 0;
+  padding: 8px 18px calc(18px + env(safe-area-inset-bottom, 0px)); animation: rise .3s cubic-bezier(.2,.8,.2,1);
+}
+.review[hidden] { display: none; }
+.rv-top { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin-top: 6px; }
+.rv-top input { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; background: var(--surface-2); font-size: 16px; min-width: 0; width: 100%; }
+.rv-top .rv-store { font-weight: 700; }
+.rv-items { list-style: none; margin: 12px 0 0; padding: 0; }
+.rv-item { display: grid; grid-template-columns: 1fr 104px 36px; gap: 6px 8px; padding: 10px 0; border-top: 1px solid var(--line); align-items: center; }
+.rv-item .rv-name { grid-column: 1 / 3; }
+.rv-item input, .rv-item select { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; background: var(--surface-2); font-size: 16px; min-width: 0; width: 100%; }
+.rv-item .rv-amt { text-align: right; font-weight: 700; }
+.rv-item select { grid-column: 1; }
+.rv-item .rv-amt { grid-column: 2; }
+.rv-item .rv-rm { grid-column: 3; grid-row: 1 / 3; width: 36px; height: 36px; border: 0; background: none; color: var(--muted); font-size: 22px; }
+.rv-sum { display: flex; justify-content: space-between; align-items: baseline; padding: 12px 0 2px; border-top: 2px solid var(--ink); font-weight: 700; }
+.rv-sum strong { font-size: 22px; font-stretch: 115%; }
+.rv-note { margin: 2px 0 0; font-size: 13px; color: var(--muted); }
+.rv-preview { list-style: none; margin: 10px 0 0; padding: 0; font-size: 14px; display: flex; flex-direction: column; gap: 4px; }
+.rv-preview li { display: flex; justify-content: space-between; }
+.rv-onecat { margin-top: 10px; width: 100%; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; background: var(--surface-2); font-size: 16px; }
+.rv-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
+.err-box { margin: 14px 0 0; padding: 12px 14px; border-radius: 14px; background: color-mix(in srgb, var(--bad) 14%, transparent); color: var(--bad); font-weight: 600; font-size: 14.5px; }
+
+/* setup */
+.setup { position: fixed; inset: 0; z-index: 70; background: var(--good); color: #fff; overflow-y: auto; }
+.setup-in { max-width: 480px; margin: 0 auto; padding: calc(env(safe-area-inset-top, 0px) + 28px) 24px calc(env(safe-area-inset-bottom, 0px) + 28px); min-height: 100%; display: flex; flex-direction: column; }
+.setup .brand { display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-stretch: 115%; }
+.setup .seg { background: rgba(255,255,255,.16); margin: 0; width: 150px; }
+.setup .seg button { color: rgba(255,255,255,.85); padding: 6px; font-size: 13.5px; }
+.setup .seg button[aria-pressed="true"] { background: #fff; color: var(--good); }
+.setup h1 { font-size: clamp(30px, 8.5vw, 40px); font-stretch: 112%; font-weight: 800; line-height: 1.08; margin: 44px 0 22px; letter-spacing: -.01em; }
+.setup .amount-field { border-bottom-color: rgba(255,255,255,.5); margin: 0; }
+.setup .amount-field .yen { color: rgba(255,255,255,.75); }
+.setup .amount-field input { color: #fff; font-size: 64px; }
+.setup .amount-field input::placeholder { color: rgba(255,255,255,.4); }
+.quick { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+.quick button { border: 1.5px solid rgba(255,255,255,.45); background: none; color: #fff; border-radius: 99px; padding: 7px 13px; font-weight: 700; font-size: 14px; }
+.quick button[aria-pressed="true"] { background: #fff; color: var(--good); border-color: #fff; }
+.rules { list-style: none; padding: 0; margin: 30px 0 0; display: flex; flex-direction: column; gap: 10px; font-size: 16px; }
+.rules li { display: grid; grid-template-columns: 28px 1fr; gap: 6px; }
+.rules li span:first-child { font-weight: 800; font-stretch: 125%; }
+.setup-start { margin-top: 24px; display: flex; align-items: center; justify-content: space-between; gap: 12px; font-weight: 600; }
+.setup-start input { border: 0; border-radius: 10px; padding: 8px 10px; background: rgba(255,255,255,.18); color: #fff; font-size: 16px; color-scheme: dark; }
+.setup .primary { margin-top: auto; background: #fff; color: var(--good); }
+.setup .spacer { flex: 1; min-height: 28px; }
+
+.toast {
+  position: fixed; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom, 0px)); transform: translate(-50%, 20px);
+  background: var(--ink); color: var(--bg); padding: 11px 18px; border-radius: 14px; font-weight: 600; font-size: 15px;
+  opacity: 0; pointer-events: none; transition: opacity .25s, transform .25s; z-index: 80; white-space: nowrap; max-width: calc(100% - 32px);
+}
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+</style>
+</head>
+<body class="state-good on-home">
+
+<main id="app">
+  <section id="view-home" class="view" aria-label="Home"></section>
+  <section id="view-stats" class="view" hidden></section>
+  <section id="view-history" class="view" hidden></section>
+  <section id="view-settings" class="view" hidden></section>
+</main>
+
+<nav class="tabbar" aria-label="Main">
+  <div class="tabbar-in">
+    <button class="tab" data-action="tab" data-tab="home" aria-current="page">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18M16 14.5h2"/></svg>
+      <span data-i18n="tabHome"></span>
+    </button>
+    <button class="tab" data-action="tab" data-tab="stats">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V11M10 19V5M16 19v-6M21 19H3"/></svg>
+      <span data-i18n="tabStats"></span>
+    </button>
+    <button class="fab" data-action="add" id="fabBtn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+      <span class="sr" data-i18n="addSpending"></span>
+    </button>
+    <button class="tab" data-action="tab" data-tab="history">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>
+      <span data-i18n="tabHistory"></span>
+    </button>
+    <button class="tab" data-action="tab" data-tab="settings">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>
+      <span data-i18n="tabSettings"></span>
+    </button>
+  </div>
+</nav>
+
+<!-- add / edit sheet -->
+<div id="sheet" class="overlay" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <div class="grab"></div>
+    <div class="sheet-head">
+      <h2 id="sheetTitle"></h2>
+      <button class="ghost" data-action="closeSheet" data-i18n="close"></button>
+    </div>
+    <label class="amount-field">
+      <span class="yen" aria-hidden="true">¥</span>
+      <input id="amtInput" inputmode="numeric" autocomplete="off" placeholder="0" enterkeyhint="done">
+    </label>
+    <p class="field-err" id="amtErr" hidden></p>
+    <button class="scan-btn" data-action="openScanner" id="scanBtn" hidden>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M8 9h8M8 12h8M8 15h5"/></svg>
+      <span data-i18n="scanReceipt"></span>
+    </button>
+    <p class="tip" data-i18n="liveTip"></p>
+    <h3 class="field-label" data-i18n="category"></h3>
+    <div class="chips" id="catChips"></div>
+    <label class="field"><span data-i18n="note"></span><input id="noteInput" maxlength="80" autocomplete="off"></label>
+    <label class="field"><span data-i18n="date"></span><input id="dateInput" type="date"></label>
+    <div class="sheet-actions">
+      <button class="danger" data-action="deleteExpense" id="delBtn" hidden data-i18n="del"></button>
+      <button class="primary" data-action="saveExpense" id="saveBtn"></button>
+    </div>
+  </div>
+</div>
+
+<!-- receipt scanner -->
+<div id="scanner" class="scanner" hidden role="dialog" aria-modal="true" aria-labelledby="scanTitle">
+  <h2 id="scanTitle" class="sr" data-i18n="scanReceipt"></h2>
+  <div class="scan-stage">
+    <video id="scanVideo" playsinline muted autoplay></video>
+    <img id="scanStill" alt="" hidden>
+    <div class="scan-frame"><span class="scan-line"></span></div>
+    <p class="scan-msg" id="scanMsg"></p>
+    <button class="scan-close" data-action="closeScanner" aria-label="Close">×</button>
+  </div>
+  <div class="scan-bar">
+    <button class="sb-alt" data-action="pickPhoto" id="pickBtn" data-i18n="choosePhoto"></button>
+    <button class="sb-main" data-action="capture" id="shutterBtn" data-i18n="readReceipt"></button>
+    <button class="sb-alt" data-action="stopRead" id="stopBtn" hidden data-i18n="stop"></button>
+  </div>
+  <div class="review" id="review" hidden></div>
+</div>
+<input type="file" id="scanFile" accept="image/*" hidden>
+<input type="file" id="restoreFile" accept=".json,application/json" hidden>
+
+<!-- first-run setup -->
+<div id="setup" class="setup" hidden>
+  <div class="setup-in">
+    <div class="brand">
+      <span>Daily Wallet</span>
+      <div class="seg" role="group" aria-label="Language">
+        <button data-action="setupLang" data-lang="en">EN</button>
+        <button data-action="setupLang" data-lang="ja">日本語</button>
+      </div>
+    </div>
+    <h1 data-i18n="setupTitle"></h1>
+    <label class="amount-field">
+      <span class="yen" aria-hidden="true">¥</span>
+      <input id="setupAmt" inputmode="numeric" autocomplete="off" value="5,000" aria-label="Daily amount">
+    </label>
+    <div class="quick" id="quickAmts"></div>
+    <ul class="rules">
+      <li><span>+</span><span data-i18n="setupRule1"></span></li>
+      <li><span>−</span><span data-i18n="setupRule2"></span></li>
+      <li><span>↻</span><span data-i18n="setupRule3"></span></li>
+    </ul>
+    <label class="setup-start"><span data-i18n="startFrom"></span><input type="date" id="setupDate"></label>
+    <div class="spacer"></div>
+    <button class="primary" data-action="setupGo" data-i18n="setupStart"></button>
+  </div>
+</div>
+
+<!-- confirm -->
+<div id="confirm" class="overlay center" hidden>
+  <div class="dialog" role="alertdialog" aria-modal="true" aria-describedby="confirmMsg">
+    <p id="confirmMsg"></p>
+    <div class="btn-row">
+      <button class="secondary" id="confirmNo" data-i18n="cancel"></button>
+      <button class="warn-btn" id="confirmYes" data-i18n="del"></button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+'use strict';
+
+/* ================= i18n ================= */
+const I18N = {
+  en: {
+    available: 'Available today', carried: 'Carried in', addedToday: 'Added today', spentToday: 'Spent today',
+    dayOf: (d, n) => `Day ${d} of ${n}`,
+    soFar: m => `${m} so far`,
+    allowSoFar: 'Allowance so far', spent: 'Spent', wholeMonth: 'Whole month',
+    result: 'Result', resultSoFar: 'Result so far',
+    paceGood: (m, a) => `At this pace you’ll end ${m} at <b>${a}</b>, meeting your goal.`,
+    paceBad: (m, a) => `At this pace you’ll end ${m} at <b>${a}</b>, short of your goal.`,
+    paceEarly: a => `This month’s full allowance is <b>${a}</b>.`,
+    endedGood: (m, a) => `${m} ended at ${a}, meeting your goal.`,
+    endedBad: (m, a) => `${m} ended at ${a}, short of your goal.`,
+    goalNote: g => ` Goal: ${g}.`,
+    last7: 'Last 7 days', today: 'Today',
+    emptyToday: 'Nothing spent yet today. Tap + to add spending.',
+    tabHome: 'Home', tabStats: 'Insights', tabHistory: 'History', tabSettings: 'Settings',
+    addSpending: 'Add spending', editSpending: 'Edit spending',
+    category: 'Category', note: 'Note', notePh: 'What was it? (optional)', date: 'Date',
+    saveChanges: 'Save changes', del: 'Delete', cancel: 'Cancel', close: 'Close',
+    amountErr: 'Enter an amount above ¥0.',
+    added: 'Spending added', saved: 'Changes saved', deleted: 'Spending deleted',
+    addedN: n => n === 1 ? '1 expense added' : `${n} expenses added`,
+    scanReceipt: 'Scan receipt',
+    liveTip: 'On iPhone you can also tap the amount box, then Scan Text, to read a price straight through the camera.',
+    scanHint: 'Fit the whole receipt inside the frame',
+    readReceipt: 'Read receipt', choosePhoto: 'Choose a photo',
+    noCamera: 'The live camera isn’t available here. Take or choose a photo of the receipt instead.',
+    reading: 'Reading the receipt…', stop: 'Stop',
+    store: 'Store', total: 'Total', saveAs: 'Save as', split: 'By category', one: 'One expense',
+    addN: n => n === 1 ? 'Add 1 expense' : `Add ${n} expenses`, scanAgain: 'Scan again',
+    receiptTotal: a => `Receipt total: ${a}`,
+    errNotGranted: 'Receipt reading isn’t allowed for this page. You can still type amounts in.',
+    errRate: 'Too many reads right now. Wait a minute, then try again.',
+    errImage: 'That image couldn’t be used. Try another photo.',
+    errRead: 'Couldn’t read that receipt. Get the whole receipt in frame with good light, then try again.',
+    errEmpty: 'No prices found. Hold the receipt flat and in focus, then try again.',
+    taxOther: 'Tax and other', removeItem: 'Remove item', itemName: 'Item',
+    balanceChart: 'Balance through the month', dailyChart: 'Daily spending', catChart: 'Where it went', calendar: 'Calendar',
+    noSpendDays: 'No-spend days', underBudget: 'Days within budget', avgDay: 'Average per day', biggestDay: 'Biggest day',
+    ofDays: (a, b) => `${a}/${b}`,
+    noData: 'No spending this month yet.',
+    projected: 'Projected', allowanceLine: 'Daily allowance', spendingBar: 'Spending', overBar: 'Over the daily amount',
+    colDay: 'Day', colAdded: 'Added', colSpent: 'Spent', colBalance: 'Balance',
+    monthAllowance: 'Allowance',
+    calDetail: (d, s, b) => `${d}: spent ${s}, balance ${b}`,
+    calHint: 'Greener days saved more. Red days went over. Tap a day for details.',
+    noSpendInDay: 'No spending this day.',
+    prevMonth: 'Previous month', nextMonth: 'Next month',
+    settingsTitle: 'Settings', dailyAmount: 'Daily amount', applyFrom: 'Apply the new amount', fromToday: 'From today', allDays: 'To all days', update: 'Update',
+    updated: 'Daily amount updated', currentAmount: a => `Currently ${a} a day.`,
+    startDate: 'Start date', startHelp: 'Days before this aren’t counted.',
+    carryOver: 'Carry balance into next month', carryHelp: 'When off, each month starts again at ¥0.',
+    goal: 'Month-end goal', goalHelp: 'Finish each month at least this far above zero.',
+    categories: 'Categories', addCategory: '+ Add category', newCategory: 'New category',
+    colorBtn: 'Change color', deleteCat: 'Delete category',
+    language: 'Language', data: 'Your data', exportCsv: 'Export CSV', exported: 'CSV saved',
+    backup: 'Back up data', backedUp: 'Backup saved', restore: 'Restore from backup',
+    backupHelp: 'Your data lives only on this device. Back up now and then, and keep the file in Files or iCloud Drive.',
+    confirmRestore: n => `Replace everything here with this backup (${n} expense${n === 1 ? '' : 's'})? This can’t be undone.`,
+    restoreOk: 'Restore', restored: 'Backup restored', restoreErr: 'That file isn’t a Daily Wallet backup.',
+    synced: 'Synced to your Claude account. Only you can see it.', local: 'Saved on this device only.', connecting: 'Connecting to your account…', offline: 'Can’t reach your account right now. Showing saved data.',
+    homeTip: 'To use it like an app, open this page in Safari, tap Share, then Add to Home Screen.',
+    deleteAll: 'Delete all data', confirmDeleteAll: 'Delete every expense and setting? This can’t be undone.', confirmDelete: 'Delete this expense?', confirmDelCat: 'Delete this category? Its expenses will show as Other.',
+    allDeleted: 'All data deleted',
+    setupTitle: 'How much can you spend each day?', setupRule1: 'Every day adds this amount.', setupRule2: 'Each expense is subtracted.', setupRule3: 'Leftovers carry to tomorrow. Overspending pushes the balance below zero.', setupStart: 'Start tracking', startFrom: 'Start counting from',
+    cats: { food: 'Food', cafe: 'Cafe & snacks', transport: 'Transport', daily: 'Daily goods', fun: 'Fun', shopping: 'Shopping', bills: 'Bills', other: 'Other' },
+    cantDeleteLast: 'Keep at least one category.',
+    syncErr: 'Couldn’t save to your account. Saved in this browser instead.',
+    exportErr: 'Couldn’t save the file.',
+  },
+  ja: {
+    available: '今日使えるお金', carried: '繰越', addedToday: '今日の追加', spentToday: '今日の支出',
+    dayOf: (d, n) => `${n}日中${d}日目`,
+    soFar: m => `${m}の状況`,
+    allowSoFar: 'これまでの予算', spent: '支出', wholeMonth: '今月の予算総額',
+    result: '結果', resultSoFar: '現時点の結果',
+    paceGood: (m, a) => `このペースなら${m}末は<b>${a}</b>。目標を達成できます。`,
+    paceBad: (m, a) => `このペースだと${m}末は<b>${a}</b>。目標に届きません。`,
+    paceEarly: a => `今月の予算は合計<b>${a}</b>です。`,
+    endedGood: (m, a) => `${m}は${a}で終了。目標を達成しました。`,
+    endedBad: (m, a) => `${m}は${a}で終了。目標に届きませんでした。`,
+    goalNote: g => `（目標：${g}）`,
+    last7: '直近7日間', today: '今日',
+    emptyToday: '今日の支出はまだありません。＋から追加できます。',
+    tabHome: 'ホーム', tabStats: '分析', tabHistory: '履歴', tabSettings: '設定',
+    addSpending: '支出を追加', editSpending: '支出を編集',
+    category: 'カテゴリ', note: 'メモ', notePh: '何に使った？（任意）', date: '日付',
+    saveChanges: '変更を保存', del: '削除', cancel: 'キャンセル', close: '閉じる',
+    amountErr: '0円より大きい金額を入力してください。',
+    added: '支出を追加しました', saved: '変更を保存しました', deleted: '支出を削除しました',
+    addedN: n => `${n}件の支出を追加しました`,
+    scanReceipt: 'レシートを読み取る',
+    liveTip: 'iPhoneでは金額欄をタップして「テキストをスキャン」を選ぶと、カメラで直接金額を読み取れます。',
+    scanHint: 'レシート全体を枠に収めてください',
+    readReceipt: '読み取る', choosePhoto: '写真を選ぶ',
+    noCamera: 'ここではカメラを直接使えません。レシートを撮影するか、写真を選んでください。',
+    reading: 'レシートを読み取り中…', stop: '中止',
+    store: '店名', total: '合計', saveAs: '保存方法', split: 'カテゴリ別', one: 'まとめて1件',
+    addN: n => `${n}件を追加`, scanAgain: 'もう一度読み取る',
+    receiptTotal: a => `レシートの合計：${a}`,
+    errNotGranted: 'このページではレシート読み取りが許可されていません。金額は手入力できます。',
+    errRate: '読み取りが集中しています。少し待ってからもう一度お試しください。',
+    errImage: 'この画像は使えません。別の写真を選んでください。',
+    errRead: '読み取れませんでした。明るい場所でレシート全体を枠に収めて、もう一度お試しください。',
+    errEmpty: '金額が見つかりませんでした。レシートを平らにしてピントを合わせ、もう一度お試しください。',
+    taxOther: '税・その他', removeItem: '項目を削除', itemName: '品目',
+    balanceChart: '残高の推移', dailyChart: '日別の支出', catChart: 'カテゴリ別', calendar: 'カレンダー',
+    noSpendDays: '支出ゼロの日', underBudget: '予算内の日', avgDay: '1日平均', biggestDay: '最も使った日',
+    ofDays: (a, b) => `${a}/${b}日`,
+    noData: '今月の支出はまだありません。',
+    projected: '予測', allowanceLine: '1日の予算', spendingBar: '支出', overBar: '予算オーバー',
+    colDay: '日付', colAdded: '追加', colSpent: '支出', colBalance: '残高',
+    monthAllowance: '予算',
+    calDetail: (d, s, b) => `${d}：支出 ${s}、残高 ${b}`,
+    calHint: '緑が濃いほど節約できた日、赤は使いすぎた日です。日付をタップすると詳細を表示します。',
+    noSpendInDay: 'この日の支出はありません。',
+    prevMonth: '前の月', nextMonth: '次の月',
+    settingsTitle: '設定', dailyAmount: '1日の予算', applyFrom: '新しい金額の適用範囲', fromToday: '今日から', allDays: 'すべての日', update: '更新',
+    updated: '1日の予算を更新しました', currentAmount: a => `現在は1日${a}です。`,
+    startDate: '開始日', startHelp: 'この日より前は計算しません。',
+    carryOver: '残高を翌月に繰り越す', carryHelp: 'オフの場合、毎月1日に0円から始まります。',
+    goal: '月末の目標', goalHelp: '毎月この金額以上残すことを目標にします。',
+    categories: 'カテゴリ', addCategory: '＋ カテゴリを追加', newCategory: '新しいカテゴリ',
+    colorBtn: '色を変更', deleteCat: 'カテゴリを削除',
+    language: '言語', data: 'データ', exportCsv: 'CSVを書き出す', exported: 'CSVを保存しました',
+    backup: 'データをバックアップ', backedUp: 'バックアップを保存しました', restore: 'バックアップから復元',
+    backupHelp: 'データはこの端末にのみ保存されています。ときどきバックアップして、「ファイル」アプリやiCloud Driveに保管してください。',
+    confirmRestore: n => `現在のデータをすべてこのバックアップ（支出${n}件）に置き換えますか？元に戻せません。`,
+    restoreOk: '復元する', restored: 'バックアップを復元しました', restoreErr: 'Daily Walletのバックアップファイルではありません。',
+    synced: 'Claudeアカウントに同期済み。本人だけが見られます。', local: 'この端末にのみ保存されています。', connecting: 'アカウントに接続中…', offline: 'アカウントに接続できません。保存済みのデータを表示しています。',
+    homeTip: 'アプリのように使うには、Safariでこのページを開き、共有から「ホーム画面に追加」を選んでください。',
+    deleteAll: 'すべてのデータを削除', confirmDeleteAll: 'すべての支出と設定を削除しますか？元に戻せません。', confirmDelete: 'この支出を削除しますか？', confirmDelCat: 'このカテゴリを削除しますか？該当する支出は「その他」として表示されます。',
+    allDeleted: 'すべてのデータを削除しました',
+    setupTitle: '1日にいくら使えるようにしますか？', setupRule1: '毎日この金額が追加されます。', setupRule2: '支出するたびに差し引かれます。', setupRule3: '余ったお金は翌日に繰り越し。使いすぎると残高はマイナスになります。', setupStart: '記録をはじめる', startFrom: '開始日',
+    cats: { food: '食費', cafe: 'カフェ・おやつ', transport: '交通', daily: '日用品', fun: '娯楽', shopping: '買い物', bills: '固定費', other: 'その他' },
+    cantDeleteLast: 'カテゴリは1つ以上必要です。',
+    syncErr: 'アカウントに保存できませんでした。このブラウザに保存しています。',
+    exportErr: 'ファイルを保存できませんでした。',
+  }
+};
+let LANG = (navigator.language || '').toLowerCase().startsWith('ja') ? 'ja' : 'en';
+const T = () => I18N[LANG];
+const LOC = () => LANG === 'ja' ? 'ja-JP' : 'en-US';
+
+/* ================= helpers ================= */
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const pad = n => String(n).padStart(2, '0');
+const toISO = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const parseISO = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d, 12); };
+const addDays = (s, n) => { const d = parseISO(s); d.setDate(d.getDate() + n); return toISO(d); };
+const today = () => toISO(new Date());
+const ISO_RE = /^\d{4}-\d{2}-\d{2}$/;
+const daysInMonth = ym => { const [y, m] = ym.split('-').map(Number); return new Date(y, m, 0).getDate(); };
+const monthEnd = ym => `${ym}-${pad(daysInMonth(ym))}`;
+const shiftMonth = (ym, k) => { const [y, m] = ym.split('-').map(Number); const d = new Date(y, m - 1 + k, 1, 12); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; };
+const maxS = (a, b) => a > b ? a : b;
+const minS = (a, b) => a < b ? a : b;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const fmt = (n, sign = false) => {
+  const r = Math.round(n);
+  const a = Math.abs(r).toLocaleString('en-US');
+  if (r < 0) return '−¥' + a;
+  return (sign && r > 0 ? '+' : '') + '¥' + a;
+};
+const toHalf = s => String(s ?? '').replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).replace(/[，]/g, ',').replace(/[．]/g, '.');
+const parseAmount = s => { const v = parseFloat(toHalf(s).replace(/[^0-9.]/g, '')); return Number.isFinite(v) ? Math.round(v) : 0; };
+const fmtInput = n => n ? Math.round(n).toLocaleString('en-US') : '';
+const uid = () => 'e' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const fmtDate = (iso, opt) => parseISO(iso).toLocaleDateString(LOC(), opt);
+const monthName = ym => parseISO(ym + '-01').toLocaleDateString(LOC(), { month: 'long' });
+const monthYear = ym => parseISO(ym + '-01').toLocaleDateString(LOC(), { year: 'numeric', month: 'long' });
+const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const PALETTE = ['#F2994A', '#E2574C', '#3E7BFA', '#12A37A', '#9B5DE5', '#F15BB5', '#00A6C8', '#C9A227', '#5E6AD2', '#8A94A6'];
+const defaultCats = () => [
+  { id: 'c-food', key: 'food', emoji: '🍙', color: '#F2994A', name: '' },
+  { id: 'c-cafe', key: 'cafe', emoji: '☕', color: '#C9A227', name: '' },
+  { id: 'c-trans', key: 'transport', emoji: '🚃', color: '#3E7BFA', name: '' },
+  { id: 'c-daily', key: 'daily', emoji: '🧴', color: '#00A6C8', name: '' },
+  { id: 'c-fun', key: 'fun', emoji: '🎮', color: '#9B5DE5', name: '' },
+  { id: 'c-shop', key: 'shopping', emoji: '🛍️', color: '#F15BB5', name: '' },
+  { id: 'c-bills', key: 'bills', emoji: '🧾', color: '#5E6AD2', name: '' },
+  { id: 'c-other', key: 'other', emoji: '✨', color: '#8A94A6', name: '' },
+];
+const OTHER = { id: '_other', key: 'other', emoji: '✨', color: '#8A94A6', name: '' };
+
+/* ================= state ================= */
+const STORE_KEY = 'daily-wallet:v1';
+// True when opened from the Home Screen as an app (not in a Safari tab).
+const STANDALONE = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+const S = { settings: null, expenses: {}, synced: false };
+let CTX = null;
+let TAB = 'home';
+let VIEW_MONTH = null;
+let EXPANDED = new Set();
+let CAL_SEL = null;
+let SETTING_SCOPE = 'today';
+let animatedOnce = false;
+
+function normSettings(o) {
+  const s = Object.assign({}, o || {});
+  const out = {};
+  out.v = 1;
+  out.setupDone = !!s.setupDone;
+  out.lang = s.lang === 'ja' || s.lang === 'en' ? s.lang : '';
+  out.startDate = ISO_RE.test(s.startDate) ? s.startDate : today();
+  out.allowances = (Array.isArray(s.allowances) ? s.allowances : [])
+    .filter(a => a && ISO_RE.test(a.from) && Number.isFinite(+a.amount))
+    .map(a => ({ from: a.from, amount: Math.max(0, Math.round(+a.amount)) }))
+    .sort((a, b) => a.from < b.from ? -1 : a.from > b.from ? 1 : 0);
+  if (!out.allowances.length) out.allowances = [{ from: out.startDate, amount: 5000 }];
+  out.carryOver = !!s.carryOver;
+  out.goal = Math.max(0, Math.round(+s.goal || 0));
+  const cats = Array.isArray(s.categories) ? s.categories.filter(c => c && typeof c.id === 'string' && c.id) : [];
+  out.categories = cats.length ? cats.map(c => ({
+    id: c.id.slice(0, 40),
+    key: typeof c.key === 'string' ? c.key : '',
+    emoji: String(c.emoji || '•').slice(0, 8),
+    color: /^#[0-9a-f]{6}$/i.test(c.color) ? c.color : '#8A94A6',
+    name: typeof c.name === 'string' ? c.name.slice(0, 30) : '',
+  })) : defaultCats();
+  out.lastCat = typeof s.lastCat === 'string' ? s.lastCat : '';
+  return out;
+}
+function normExpense(id, o) {
+  if (!o || !ISO_RE.test(o.date)) return null;
+  const amount = Math.round(+o.amount);
+  if (!Number.isFinite(amount)) return null;
+  return { id, date: o.date, amount, cat: typeof o.cat === 'string' ? o.cat : '', note: typeof o.note === 'string' ? o.note.slice(0, 120) : '', ts: Number.isFinite(+o.ts) ? +o.ts : 0 };
+}
+function saveLocal() {
+  try { localStorage.setItem(STORE_KEY, JSON.stringify({ settings: S.settings, expenses: S.expenses, synced: S.synced })); } catch (e) { /* storage unavailable */ }
+}
+function loadLocal() {
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (!raw) return;
+    const o = JSON.parse(raw);
+    if (o.settings) S.settings = normSettings(o.settings);
+    if (o.expenses && typeof o.expenses === 'object') {
+      for (const [id, e] of Object.entries(o.expenses)) { const n = normExpense(id, e); if (n) S.expenses[id] = n; }
+    }
+    S.synced = !!o.synced;
+  } catch (e) { /* ignore corrupt cache */ }
+}
+
+/* ================= cloud sync (claude db) ================= */
+let DB = null, SET_REF = null, EXP_COL = null;
+let SYNC = 'local'; // local | connecting | cloud | offline
+let gotSettings = false, gotExpenses = false;
+let settingsChain = Promise.resolve();
+
+function dbFail(err) {
+  const code = err && err.code;
+  if (code === 'unavailable' || code === 'resource_exhausted') return;
+  SET_REF = null; EXP_COL = null; SYNC = 'local';
+  toast(T().syncErr);
+  render();
+}
+function markSynced() {
+  if (gotSettings && gotExpenses && !S.synced) { S.synced = true; saveLocal(); }
+}
+async function initCloud() {
+  if (!window.claude || typeof window.claude.use !== 'function') return;
+  try {
+    const [db, user] = await Promise.all([window.claude.use('db'), window.claude.use('user')]);
+    if (!db || !user) return;
+    const id = await user.id();
+    if (!id) return;
+    DB = db;
+    SET_REF = db.doc(`data/users/${id}/settings`);
+    EXP_COL = db.doc(`data/users/${id}/wallet`).collection('expenses');
+  } catch (e) { return; }
+  SYNC = 'connecting'; renderSettingsSafe();
+  const timer = setTimeout(() => { if (SYNC === 'connecting') { SYNC = 'offline'; renderSettingsSafe(); } }, 10000);
+
+  SET_REF.onSnapshot(snap => {
+    if (snap.exists) {
+      S.settings = normSettings(snap.data());
+      if (S.settings.lang) LANG = S.settings.lang;
+    } else if (!snap.metadata.fromCache) {
+      if (S.settings && S.settings.setupDone && !S.synced) {
+        writeSettings();
+      } else if (S.synced) {
+        S.settings = null; // cleared from another device
+      }
+    }
+    if (!snap.metadata.fromCache) { gotSettings = true; clearTimeout(timer); SYNC = 'cloud'; markSynced(); }
+    saveLocal(); render();
+  }, err => { clearTimeout(timer); dbFail(err); });
+
+  EXP_COL.onSnapshot(snap => {
+    const remote = {};
+    snap.docs.forEach(d => { const n = normExpense(d.id, d.data()); if (n) remote[d.id] = n; });
+    if (!snap.metadata.fromCache && !S.synced && !gotExpenses) {
+      // first confirmed read on this device: upload anything only stored locally
+      for (const [id, e] of Object.entries(S.expenses)) {
+        if (!remote[id]) { remote[id] = e; EXP_COL.doc(id).set(stripId(e)).catch(dbFail); }
+      }
+    }
+    S.expenses = remote;
+    if (!snap.metadata.fromCache) { gotExpenses = true; markSynced(); }
+    saveLocal(); render();
+  }, err => { dbFail(err); });
+}
+const stripId = e => ({ date: e.date, amount: e.amount, cat: e.cat, note: e.note, ts: e.ts });
+function writeSettings() {
+  saveLocal();
+  if (!SET_REF) return;
+  const body = JSON.parse(JSON.stringify(S.settings));
+  settingsChain = settingsChain.then(() => SET_REF && SET_REF.set(body)).catch(dbFail);
+}
+let settingsTimer = null;
+function writeSettingsSoon() { clearTimeout(settingsTimer); saveLocal(); settingsTimer = setTimeout(writeSettings, 700); }
+function putExpense(e) {
+  S.expenses[e.id] = e; saveLocal();
+  if (EXP_COL) EXP_COL.doc(e.id).set(stripId(e)).catch(dbFail);
+}
+function removeExpense(id) {
+  delete S.expenses[id]; saveLocal();
+  if (EXP_COL) EXP_COL.doc(id).delete().catch(dbFail);
+}
+
+/* ================= calculations ================= */
+function allowanceFor(d) {
+  const a = S.settings.allowances;
+  let amt = a[0].amount;
+  for (const x of a) { if (x.from <= d) amt = x.amount; else break; }
+  return amt;
+}
+function compute() {
+  const byDate = {}, totals = {};
+  const start = S.settings.startDate;
+  for (const e of Object.values(S.expenses)) {
+    if (e.date < start) continue;
+    (byDate[e.date] = byDate[e.date] || []).push(e);
+    totals[e.date] = (totals[e.date] || 0) + e.amount;
+  }
+  for (const k in byDate) byDate[k].sort((a, b) => b.ts - a.ts);
+  const rows = {};
+  const end = today();
+  let bal = 0;
+  for (let d = start; d <= end; d = addDays(d, 1)) {
+    if (!S.settings.carryOver && d.endsWith('-01') && d !== start) bal = 0;
+    const open = bal, add = allowanceFor(d), spent = totals[d] || 0;
+    bal = open + add - spent;
+    rows[d] = { open, add, spent, bal };
+  }
+  CTX = { byDate, totals, rows };
+}
+function monthStats(ym) {
+  const t0 = today(), s = S.settings;
+  const first = maxS(`${ym}-01`, s.startDate), last = monthEnd(ym);
+  if (first > last || first > t0) return null;
+  const through = minS(last, t0);
+  let allowSoFar = 0, spent = 0, days = 0, noSpend = 0, under = 0, big = { d: null, v: 0 };
+  for (let d = first; d <= through; d = addDays(d, 1)) {
+    const r = CTX.rows[d]; if (!r) continue;
+    allowSoFar += r.add; spent += r.spent; days++;
+    if (r.spent === 0) noSpend++;
+    if (r.spent <= r.add) under++;
+    if (r.spent > big.v) big = { d, v: r.spent };
+  }
+  let fullAllow = allowSoFar, remaining = 0;
+  for (let d = addDays(through, 1); d <= last; d = addDays(d, 1)) { fullAllow += allowanceFor(d); remaining++; }
+  const avg = days ? spent / days : 0;
+  const projected = fullAllow - spent - avg * remaining;
+  const cats = {};
+  for (let d = first; d <= through; d = addDays(d, 1)) {
+    for (const e of (CTX.byDate[d] || [])) cats[e.cat] = (cats[e.cat] || 0) + e.amount;
+  }
+  return { first, last, through, allowSoFar, spent, days, fullAllow, remaining, avg, projected, result: allowSoFar - spent, complete: t0 > last, noSpend, under, big, cats };
+}
+const catById = id => (S.settings.categories.find(c => c.id === id)) || OTHER;
+const catName = c => c.name || (c.key && T().cats[c.key]) || T().cats.other;
+
+/* ================= rendering ================= */
+function applyLang() {
+  document.documentElement.lang = LANG;
+  document.querySelectorAll('[data-i18n]').forEach(el => { const v = T()[el.dataset.i18n]; if (typeof v === 'string') el.textContent = v; });
+  $('#noteInput').placeholder = T().notePh;
+  $('#amtInput').setAttribute('aria-label', T().addSpending);
+}
+function setStateClass(bal, add) {
+  const b = document.body;
+  b.classList.remove('state-good', 'state-warn', 'state-bad');
+  let st = 'good';
+  if (bal < 0) st = 'bad'; else if (bal < add * 0.25) st = 'warn';
+  b.classList.add('state-' + st);
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.content = TAB === 'home' ? getComputedStyle(b).getPropertyValue('--hero').trim() || '#0A8F62' : getComputedStyle(b).getPropertyValue('--bg').trim();
+}
+
+function render() {
+  applyLang();
+  if (!S.settings || !S.settings.setupDone) { showSetup(); return; }
+  hideSetup();
+  compute();
+  const t0 = today();
+  if (!VIEW_MONTH || VIEW_MONTH > t0.slice(0, 7) || VIEW_MONTH < S.settings.startDate.slice(0, 7)) VIEW_MONTH = t0.slice(0, 7);
+  const r = CTX.rows[t0] || { open: 0, add: allowanceFor(t0), spent: 0, bal: allowanceFor(t0) };
+  setStateClass(r.bal, r.add);
+  document.querySelectorAll('.tab').forEach(b => { if (b.dataset.tab === TAB) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+  document.body.classList.toggle('on-home', TAB === 'home');
+  syncThemeColor();
+  ['home', 'stats', 'history', 'settings'].forEach(v => { $('#view-' + v).hidden = v !== TAB; });
+  if (TAB === 'home') renderHome(r);
+  else if (TAB === 'stats') renderStats();
+  else if (TAB === 'history') renderHistory();
+  else renderSettingsSafe();
+}
+
+function expItem(e) {
+  const c = catById(e.cat);
+  const title = e.note || catName(c);
+  const sub = e.note ? catName(c) : '';
+  return `<li><button class="exp" data-action="edit" data-id="${esc(e.id)}">
+    <span class="exp-ico" style="--c:${c.color}" aria-hidden="true">${esc(c.emoji)}</span>
+    <span class="exp-main"><span class="exp-title">${esc(title)}</span>${sub ? `<span class="exp-sub">${esc(sub)}</span>` : ''}</span>
+    <span class="exp-amt">${fmt(-e.amount)}</span></button></li>`;
+}
+
+function renderHome(r) {
+  const t = T(), t0 = today(), ym = t0.slice(0, 7);
+  const ms = monthStats(ym);
+  const startAvail = r.open + r.add;
+  const pct = startAvail > 0 ? clamp(r.bal / startAvail, 0, 1) : 0;
+  const n = daysInMonth(ym), dayNum = +t0.slice(8);
+  const todays = CTX.byDate[t0] || [];
+
+  // last 7 days
+  let wk = '';
+  const days7 = [];
+  for (let i = 6; i >= 0; i--) days7.push(addDays(t0, -i));
+  let mx = 1;
+  days7.forEach(d => { const rr = CTX.rows[d]; if (rr) mx = Math.max(mx, rr.spent, rr.add); });
+  days7.forEach(d => {
+    const rr = CTX.rows[d];
+    const lab = fmtDate(d, { weekday: 'narrow' });
+    if (!rr) { wk += `<div class="wk off"><div class="wk-track"></div><span class="wk-label">${esc(lab)}</span></div>`; return; }
+    const h = (rr.spent / mx) * 100, lineY = 100 - (rr.add / mx) * 100;
+    wk += `<div class="wk${d === t0 ? ' is-today' : ''}" title="${esc(fmtDate(d, { month: 'short', day: 'numeric' }))}: ${fmt(rr.spent)}">
+      <div class="wk-track"><div class="wk-bar${rr.spent > rr.add ? ' over' : ''}" style="height:${h.toFixed(1)}%"></div><div class="wk-line" style="top:${lineY.toFixed(1)}%"></div></div>
+      <span class="wk-label">${esc(lab)}</span></div>`;
+  });
+
+  let pace = '';
+  if (ms) {
+    const goal = S.settings.goal;
+    if (ms.days >= 3 && ms.remaining > 0) {
+      const ok = ms.projected >= goal;
+      pace = (ok ? t.paceGood : t.paceBad)(monthName(ym), fmt(ms.projected, true)) + (goal ? esc(t.goalNote(fmt(goal))) : '');
+    } else if (ms.remaining > 0) {
+      pace = t.paceEarly(fmt(ms.fullAllow));
+    }
+  }
+  const unlocked = ms ? clamp(ms.allowSoFar / Math.max(ms.fullAllow, 1), 0, 1) : 0;
+  const used = ms ? clamp(ms.spent / Math.max(ms.fullAllow, 1), 0, 1) : 0;
+  const over = ms && ms.spent > ms.allowSoFar;
+
+  $('#view-home').innerHTML = `
+  <header class="hero">
+    <div class="hero-top"><span>${esc(fmtDate(t0, { weekday: 'long', month: 'long', day: 'numeric' }))}</span><span>${esc(t.dayOf(dayNum, n))}</span></div>
+    <p class="hero-label">${esc(t.available)}</p>
+    <p class="hero-num" aria-live="polite"><span id="heroNum">${fmt(r.bal)}</span></p>
+    <div class="meter" aria-hidden="true"><span style="width:${(pct * 100).toFixed(1)}%"></span></div>
+    <dl class="hero-stats">
+      <div><dt>${esc(t.carried)}</dt><dd>${fmt(r.open)}</dd></div>
+      <div><dt>${esc(t.addedToday)}</dt><dd>${fmt(r.add, true)}</dd></div>
+      <div><dt>${esc(t.spentToday)}</dt><dd>${fmt(r.spent)}</dd></div>
+    </dl>
+  </header>
+  ${ms ? `<section class="month">
+    <div class="row-between"><h2>${esc(t.soFar(monthName(ym)))}</h2><span class="pill ${ms.result >= 0 ? 'good' : 'bad'}">${fmt(ms.result, true)}</span></div>
+    <div class="mbar" aria-hidden="true"><span class="unlocked" style="width:${(unlocked * 100).toFixed(1)}%"></span><span class="used${over ? ' over' : ''}" style="width:${(used * 100).toFixed(1)}%"></span></div>
+    <dl class="trio">
+      <div><dt>${esc(t.allowSoFar)}</dt><dd>${fmt(ms.allowSoFar)}</dd></div>
+      <div><dt>${esc(t.spent)}</dt><dd>${fmt(ms.spent)}</dd></div>
+      <div><dt>${esc(t.wholeMonth)}</dt><dd>${fmt(ms.fullAllow)}</dd></div>
+    </dl>
+    ${pace ? `<p class="pace">${pace}</p>` : ''}
+  </section>` : ''}
+  <section class="panel">
+    <div class="panel-head"><h3>${esc(t.last7)}</h3></div>
+    <div class="week">${wk}</div>
+  </section>
+  <section class="panel">
+    <div class="panel-head"><h3>${esc(t.today)}</h3>${todays.length ? `<span>${fmt(-r.spent)}</span>` : ''}</div>
+    ${todays.length ? `<ul class="exp-list">${todays.map(expItem).join('')}</ul>` : `<p class="empty">${esc(t.emptyToday)}</p>`}
+  </section>`;
+
+  if (!animatedOnce) {
+    animatedOnce = true;
+    if (!reduceMotion() && r.add > 0) {
+      const el = $('#heroNum');
+      const from = r.open, to = r.bal, t1 = performance.now(), dur = 900;
+      const chip = document.createElement('span');
+      chip.className = 'charge-chip'; chip.textContent = fmt(r.add, true);
+      $('.hero-label').appendChild(chip);
+      const step = now => {
+        const k = clamp((now - t1) / dur, 0, 1), e = 1 - Math.pow(1 - k, 3);
+        if (!el.isConnected) return;
+        el.textContent = fmt(from + (to - from) * e);
+        if (k < 1) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+      setTimeout(() => chip.remove(), 1700);
+    }
+  }
+}
+
+function monthSwitch(ym) {
+  const t = T();
+  const minM = S.settings.startDate.slice(0, 7), maxM = today().slice(0, 7);
+  return `<div class="month-switch">
+    <button class="icon-btn" data-action="prevMonth" aria-label="${esc(t.prevMonth)}" ${ym <= minM ? 'disabled' : ''}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <span>${esc(monthYear(ym))}</span>
+    <button class="icon-btn" data-action="nextMonth" aria-label="${esc(t.nextMonth)}" ${ym >= maxM ? 'disabled' : ''}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+  </div>`;
+}
+
+function svgBalance(ym, ms) {
+  const n = daysInMonth(ym), W = 340, H = 180, L = 4, R = 52, Tp = 12, B = 22;
+  const pts = [];
+  for (let i = 1; i <= n; i++) {
+    const d = `${ym}-${pad(i)}`;
+    if (d < ms.first || d > ms.through) continue;
+    const r = CTX.rows[d]; if (r) pts.push([i, r.bal]);
+  }
+  if (!pts.length) return '';
+  const lastP = pts[pts.length - 1];
+  let proj = null;
+  if (!ms.complete && ms.remaining > 0 && ms.days >= 2) proj = [n, lastP[1] + (ms.fullAllow - ms.allowSoFar) - ms.avg * ms.remaining];
+  const vals = pts.map(p => p[1]).concat(proj ? [proj[1]] : [], [0]);
+  let lo = Math.min(...vals), hi = Math.max(...vals);
+  if (hi - lo < 1000) { hi += 500; lo -= 500; }
+  const pv = (hi - lo) * 0.1; hi += pv; lo -= pv;
+  const x = i => L + (n === 1 ? 0 : (i - 1) / (n - 1)) * (W - L - R);
+  const y = v => Tp + (hi - v) / (hi - lo) * (H - Tp - B);
+  const z = y(0);
+  const line = pts.map((p, k) => `${k ? 'L' : 'M'}${x(p[0]).toFixed(1)},${y(p[1]).toFixed(1)}`).join(' ');
+  const area = `${line} L${x(lastP[0]).toFixed(1)},${z.toFixed(1)} L${x(pts[0][0]).toFixed(1)},${z.toFixed(1)} Z`;
+  const id = 'bc' + ym.replace('-', '');
+  const lastY = y(lastP[1]);
+  let labels = '';
+  [1, Math.ceil(n / 2), n].forEach(i => { labels += `<text class="ax" x="${x(i).toFixed(1)}" y="${H - 6}" text-anchor="middle">${i}</text>`; });
+  let projEl = '';
+  if (proj) {
+    const py = y(proj[1]);
+    projEl = `<path d="M${x(lastP[0]).toFixed(1)},${lastY.toFixed(1)} L${x(proj[0]).toFixed(1)},${py.toFixed(1)}" fill="none" stroke="var(--muted)" stroke-width="1.6" stroke-dasharray="4 4"/>
+      <circle cx="${x(proj[0]).toFixed(1)}" cy="${py.toFixed(1)}" r="3.5" fill="var(--surface)" stroke="var(--muted)" stroke-width="1.6"/>
+      <text class="val" x="${(x(proj[0]) + 7).toFixed(1)}" y="${(py + 4).toFixed(1)}" fill="var(--muted)">${fmt(proj[1], true)}</text>`;
+  }
+  const zeroLabel = Math.abs(z - (proj ? y(proj[1]) : lastY)) > 14 || !proj ? `<text class="ax" x="${W - R + 7}" y="${(z + 3.5).toFixed(1)}">¥0</text>` : '';
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(T().balanceChart)}">
+    <defs><clipPath id="${id}a"><rect x="0" y="0" width="${W}" height="${z.toFixed(1)}"/></clipPath><clipPath id="${id}b"><rect x="0" y="${z.toFixed(1)}" width="${W}" height="${(H - z).toFixed(1)}"/></clipPath></defs>
+    <path d="${area}" fill="var(--good)" opacity=".22" clip-path="url(#${id}a)"/>
+    <path d="${area}" fill="var(--bad)" opacity=".24" clip-path="url(#${id}b)"/>
+    <line x1="${L}" x2="${W - R}" y1="${z.toFixed(1)}" y2="${z.toFixed(1)}" stroke="var(--muted)" stroke-width="1" stroke-dasharray="2 3"/>
+    ${zeroLabel}
+    ${projEl}
+    <path d="${line}" fill="none" stroke="var(--ink)" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+    <circle cx="${x(lastP[0]).toFixed(1)}" cy="${lastY.toFixed(1)}" r="4.5" fill="${lastP[1] < 0 ? 'var(--bad)' : 'var(--good)'}" stroke="var(--surface)" stroke-width="2"/>
+    ${!proj ? `<text class="val" x="${(x(lastP[0]) + 8).toFixed(1)}" y="${(lastY + 4).toFixed(1)}">${fmt(lastP[1], true)}</text>` : ''}
+    ${labels}
+  </svg>`;
+}
+
+function svgDaily(ym, ms) {
+  const n = daysInMonth(ym), W = 340, H = 150, L = 2, R = 2, Tp = 8, B = 22, t0 = today();
+  let mx = 1;
+  for (let i = 1; i <= n; i++) { const d = `${ym}-${pad(i)}`; const r = CTX.rows[d]; if (r && d >= ms.first) mx = Math.max(mx, r.spent, r.add); else if (d >= ms.first) mx = Math.max(mx, allowanceFor(d)); }
+  mx *= 1.08;
+  const ih = H - Tp - B, step = (W - L - R) / n, bw = Math.max(2, step * 0.64);
+  let bars = '', allow = '';
+  for (let i = 1; i <= n; i++) {
+    const d = `${ym}-${pad(i)}`;
+    if (d < ms.first) continue;
+    const x0 = L + step * (i - 1);
+    const ay = Tp + ih - (allowanceFor(d) / mx) * ih;
+    allow += `${allow ? 'L' : 'M'}${x0.toFixed(1)},${ay.toFixed(1)} L${(x0 + step).toFixed(1)},${ay.toFixed(1)} `;
+    const r = CTX.rows[d];
+    if (!r || d > ms.through) continue;
+    const bx = x0 + (step - bw) / 2;
+    if (r.spent === 0) {
+      bars += `<circle cx="${(x0 + step / 2).toFixed(1)}" cy="${(Tp + ih - 3).toFixed(1)}" r="2.2" fill="var(--good)"/>`;
+    } else {
+      const h = Math.max(2, (r.spent / mx) * ih);
+      bars += `<rect x="${bx.toFixed(1)}" y="${(Tp + ih - h).toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="${Math.min(3, bw / 2).toFixed(1)}" fill="${r.spent > r.add ? 'var(--bad)' : 'var(--ink)'}" opacity="${d === t0 ? 1 : .85}"><title>${esc(fmtDate(d, { month: 'short', day: 'numeric' }))}: ${fmt(r.spent)}</title></rect>`;
+    }
+  }
+  let labels = '';
+  [1, 10, 20, n].forEach(i => { labels += `<text class="ax" x="${(L + step * (i - .5)).toFixed(1)}" y="${H - 6}" text-anchor="middle">${i}</text>`; });
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(T().dailyChart)}">
+    <line x1="${L}" x2="${W - R}" y1="${Tp + ih}" y2="${Tp + ih}" stroke="var(--line)" stroke-width="1"/>
+    ${bars}
+    <path d="${allow}" fill="none" stroke="var(--good)" stroke-width="1.8" stroke-dasharray="4 3"/>
+    ${labels}
+  </svg>`;
+}
+
+function donutBlock(ms) {
+  const t = T();
+  const entries = Object.entries(ms.cats).filter(([, v]) => v > 0).map(([id, v]) => ({ c: catById(id), v })).sort((a, b) => b.v - a.v);
+  const total = entries.reduce((s, e) => s + e.v, 0);
+  if (!total) return `<p class="empty">${esc(t.noData)}</p>`;
+  const R = 50, SW = 20, C = 2 * Math.PI * R, gap = entries.length > 1 ? 2 : 0;
+  let acc = 0, arcs = '';
+  entries.forEach(e => {
+    const len = (e.v / total) * C;
+    arcs += `<circle cx="66" cy="66" r="${R}" fill="none" stroke="${e.c.color}" stroke-width="${SW}" stroke-dasharray="${Math.max(0.5, len - gap).toFixed(2)} ${(C - Math.max(0.5, len - gap)).toFixed(2)}" stroke-dashoffset="${(-acc).toFixed(2)}" transform="rotate(-90 66 66)"/>`;
+    acc += len;
+  });
+  const top = entries[0].v;
+  const legend = entries.map(e => `<li style="--c:${e.c.color}"><span class="dot"></span><span class="nm">${esc(e.c.emoji)} ${esc(catName(e.c))}</span><span class="am">${fmt(e.v)}</span><span class="pc"><span style="width:${Math.max(4, Math.round(e.v / top * 64))}px"></span>${Math.round(e.v / total * 100)}%</span></li>`).join('');
+  return `<div class="donut-wrap">
+    <svg viewBox="0 0 132 132" role="img" aria-label="${esc(t.catChart)}">${arcs}
+      <text x="66" y="62" text-anchor="middle" style="font:500 10px var(--font);fill:var(--muted)">${esc(t.spent)}</text>
+      <text x="66" y="79" text-anchor="middle" style="font:800 15px var(--font);font-stretch:112%;fill:var(--ink)">${fmt(total)}</text>
+    </svg>
+    <ul class="cat-legend">${legend}</ul>
+  </div>`;
+}
+
+function calendarBlock(ym, ms) {
+  const t = T(), n = daysInMonth(ym), off = parseISO(ym + '-01').getDay(), t0 = today();
+  let h = '';
+  for (let i = 0; i < 7; i++) h += `<div class="cal-h" aria-hidden="true">${esc(new Date(2023, 0, 1 + i, 12).toLocaleDateString(LOC(), { weekday: 'narrow' }))}</div>`;
+  for (let i = 0; i < off; i++) h += '<div></div>';
+  for (let i = 1; i <= n; i++) {
+    const d = `${ym}-${pad(i)}`, r = CTX.rows[d];
+    let cls = 'cal-d', style = '';
+    if (d < S.settings.startDate) cls += ' pre';
+    else if (!r) cls += ' future';
+    else {
+      const net = r.add - r.spent;
+      let p;
+      if (net >= 0) { p = 14 + 70 * clamp(r.add ? net / r.add : 1, 0, 1); style = `background:color-mix(in srgb, var(--good) ${p.toFixed(0)}%, var(--surface-2))`; }
+      else { p = 30 + 60 * clamp(r.add ? -net / r.add : 1, 0, 1); style = `background:color-mix(in srgb, var(--bad) ${p.toFixed(0)}%, var(--surface-2))`; }
+      if (p > 55) cls += ' light';
+    }
+    if (d === t0) cls += ' today';
+    if (d === CAL_SEL) cls += ' sel';
+    const clickable = r ? `data-action="calDay" data-date="${d}"` : 'disabled';
+    h += `<button class="${cls}" style="${style}" ${clickable} aria-label="${esc(fmtDate(d, { month: 'long', day: 'numeric' }))}">${i}</button>`;
+  }
+  return `<div class="cal">${h}</div><p class="cal-note" id="calNote">${CAL_SEL && CAL_SEL.startsWith(ym) && CTX.rows[CAL_SEL] ? esc(calText(CAL_SEL)) : esc(t.calHint)}</p>`;
+}
+function calText(d) {
+  const r = CTX.rows[d];
+  return T().calDetail(fmtDate(d, { month: 'short', day: 'numeric', weekday: 'short' }), fmt(r.spent), fmt(r.bal, true));
+}
+
+function renderStats() {
+  const t = T(), ym = VIEW_MONTH, ms = monthStats(ym);
+  let body = '';
+  if (!ms) body = `<section class="panel"><p class="empty">${esc(t.noData)}</p></section>`;
+  else {
+    const goal = S.settings.goal;
+    let label, num, text, ok;
+    if (ms.complete) {
+      ok = ms.result >= goal; label = t.result; num = ms.result;
+      text = (ok ? t.endedGood : t.endedBad)(monthName(ym), fmt(ms.result, true));
+    } else {
+      label = t.resultSoFar; num = ms.result;
+      if (ms.days >= 3) { ok = ms.projected >= goal; text = (ok ? t.paceGood : t.paceBad)(monthName(ym), fmt(ms.projected, true)).replace(/<\/?b>/g, ''); }
+      else { ok = ms.result >= 0; text = t.paceEarly(fmt(ms.fullAllow)).replace(/<\/?b>/g, ''); }
+    }
+    if (goal) text += t.goalNote(fmt(goal));
+    body = `
+    <section class="result${ok ? '' : ' bad'}">
+      <p class="r-label">${esc(label)}</p>
+      <p class="r-num">${fmt(num, true)}</p>
+      <p class="r-text">${esc(text)}</p>
+    </section>
+    <section class="panel"><div class="panel-head"><h3>${esc(t.balanceChart)}</h3></div>${svgBalance(ym, ms)}
+      ${!ms.complete && ms.days >= 2 && ms.remaining > 0 ? `<div class="legend"><span><i style="border-top-color:var(--muted)"></i>${esc(t.projected)}</span></div>` : ''}
+    </section>
+    <section class="panel"><div class="panel-head"><h3>${esc(t.dailyChart)}</h3></div>${svgDaily(ym, ms)}
+      <div class="legend"><span><b style="background:var(--ink)"></b>${esc(t.spendingBar)}</span><span><b style="background:var(--bad)"></b>${esc(t.overBar)}</span><span><i></i>${esc(t.allowanceLine)}</span></div>
+    </section>
+    <section class="panel"><div class="panel-head"><h3>${esc(t.catChart)}</h3></div>${donutBlock(ms)}</section>
+    <section class="panel"><div class="panel-head"><h3>${esc(t.calendar)}</h3></div>${calendarBlock(ym, ms)}</section>
+    <div class="facts">
+      <div class="fact"><span class="fact-num">${ms.noSpend}</span><span class="fact-label">${esc(t.noSpendDays)}</span></div>
+      <div class="fact"><span class="fact-num">${esc(t.ofDays(ms.under, ms.days))}</span><span class="fact-label">${esc(t.underBudget)}</span></div>
+      <div class="fact"><span class="fact-num">${fmt(ms.avg)}</span><span class="fact-label">${esc(t.avgDay)}</span></div>
+      <div class="fact"><span class="fact-num">${fmt(ms.big.v)}</span><span class="fact-label">${esc(t.biggestDay)}</span>${ms.big.d ? `<span class="fact-sub">${esc(fmtDate(ms.big.d, { month: 'short', day: 'numeric' }))}</span>` : ''}</div>
+    </div>`;
+  }
+  $('#view-stats').innerHTML = `<header class="page-head"><h1>${esc(t.tabStats)}</h1>${monthSwitch(ym)}</header>${body}`;
+}
+
+function renderHistory() {
+  const t = T(), ym = VIEW_MONTH, ms = monthStats(ym);
+  let rowsHtml = '';
+  if (ms) {
+    for (let d = ms.through; d >= ms.first; d = addDays(d, -1)) {
+      const r = CTX.rows[d]; if (!r) continue;
+      const open = EXPANDED.has(d);
+      const list = CTX.byDate[d] || [];
+      rowsHtml += `<button class="lrow lgrid" data-action="toggleDay" data-date="${d}" aria-expanded="${open}">
+        <span class="ld">${esc(fmtDate(d, { month: 'short', day: 'numeric' }))}<small>${esc(fmtDate(d, { weekday: 'short' }))}</small></span>
+        <span class="la">${fmt(r.add, true)}</span>
+        <span class="ls">${r.spent ? fmt(-r.spent) : '¥0'}</span>
+        <span class="lb ${r.bal < 0 ? 'neg' : 'pos'}">${fmt(r.bal, true)}</span>
+      </button>
+      ${open ? `<div class="ldetail">${list.length ? `<ul class="exp-list">${list.map(expItem).join('')}</ul>` : `<p class="empty">${esc(t.noSpendInDay)}</p>`}</div>` : ''}`;
+    }
+  }
+  $('#view-history').innerHTML = `<header class="page-head"><h1>${esc(t.tabHistory)}</h1>${monthSwitch(ym)}</header>
+  ${ms ? `<dl class="sum3">
+    <div><dt>${esc(t.monthAllowance)}</dt><dd>${fmt(ms.allowSoFar)}</dd></div>
+    <div><dt>${esc(t.spent)}</dt><dd>${fmt(ms.spent)}</dd></div>
+    <div><dt>${esc(t.result)}</dt><dd class="${ms.result < 0 ? 'neg' : 'pos'}">${fmt(ms.result, true)}</dd></div>
+  </dl>
+  <section class="panel ledger">
+    <div class="lhead lgrid"><span>${esc(t.colDay)}</span><span>${esc(t.colAdded)}</span><span>${esc(t.colSpent)}</span><span>${esc(t.colBalance)}</span></div>
+    ${rowsHtml}
+  </section>` : `<section class="panel"><p class="empty">${esc(t.noData)}</p></section>`}`;
+}
+
+// Match the browser/status-bar tint to the strip at the top of the page (hero color on Home).
+function syncThemeColor() {
+  const m = document.querySelector('meta[name="theme-color"]');
+  const c = getComputedStyle(document.body).getPropertyValue('--top-strip').trim();
+  if (m && c && m.content !== c) m.content = c;
+}
+
+function renderSettingsSafe() {
+  if (TAB !== 'settings' || !S.settings || !S.settings.setupDone) return;
+  const ae = document.activeElement;
+  if (ae && $('#view-settings').contains(ae) && /INPUT|SELECT/.test(ae.tagName)) { updateSyncLine(); return; }
+  renderSettings();
+}
+function syncLine() {
+  const t = T();
+  if (SYNC === 'cloud') return { cls: 'ok', txt: t.synced };
+  if (SYNC === 'connecting') return { cls: '', txt: t.connecting };
+  if (SYNC === 'offline') return { cls: 'warn', txt: t.offline };
+  return { cls: 'warn', txt: t.local };
+}
+function updateSyncLine() { const el = $('#syncLine'); if (el) { const s = syncLine(); el.className = 'sync ' + s.cls; el.textContent = s.txt; } }
+function renderSettings() {
+  const t = T(), s = S.settings, t0 = today();
+  const cur = allowanceFor(t0);
+  const sl = syncLine();
+  const cats = s.categories.map(c => `<li class="cat-row" data-cat="${esc(c.id)}">
+      <button class="cat-color" style="--c:${c.color}" data-action="cycleColor" data-id="${esc(c.id)}" aria-label="${esc(t.colorBtn)}"></button>
+      <input class="cat-emoji" data-field="emoji" data-id="${esc(c.id)}" value="${esc(c.emoji)}" maxlength="8" aria-label="Emoji">
+      <input class="cat-name" data-field="name" data-id="${esc(c.id)}" value="${esc(catName(c))}" maxlength="30" aria-label="${esc(t.category)}">
+      <button class="cat-del" data-action="delCat" data-id="${esc(c.id)}" aria-label="${esc(t.deleteCat)}">×</button>
+    </li>`).join('');
+  $('#view-settings').innerHTML = `<header class="page-head"><h1>${esc(t.settingsTitle)}</h1></header>
+  <section class="panel set">
+    <h3>${esc(t.dailyAmount)}</h3>
+    <label class="amt-line"><span aria-hidden="true">¥</span><input id="setDaily" inputmode="numeric" autocomplete="off" value="${fmtInput(cur)}" aria-label="${esc(t.dailyAmount)}"></label>
+    <p class="help">${esc(t.currentAmount(fmt(cur)))} ${esc(t.applyFrom)}:</p>
+    <div class="seg" role="group" aria-label="${esc(t.applyFrom)}">
+      <button data-action="scope" data-scope="today" aria-pressed="${SETTING_SCOPE === 'today'}">${esc(t.fromToday)}</button>
+      <button data-action="scope" data-scope="all" aria-pressed="${SETTING_SCOPE === 'all'}">${esc(t.allDays)}</button>
+    </div>
+    <div class="btn-row"><button class="primary" data-action="updateDaily">${esc(t.update)}</button></div>
+  </section>
+  <section class="panel set">
+    <label class="set-row"><span>${esc(t.startDate)}<small>${esc(t.startHelp)}</small></span><input type="date" id="setStart" value="${s.startDate}" max="${t0}"></label>
+    <label class="set-row"><span>${esc(t.carryOver)}<small>${esc(t.carryHelp)}</small></span><input type="checkbox" class="switch" id="setCarry" role="switch" ${s.carryOver ? 'checked' : ''}></label>
+    <label class="set-row"><span>${esc(t.goal)}<small>${esc(t.goalHelp)}</small></span><span class="goal-in">¥<input id="setGoal" inputmode="numeric" autocomplete="off" value="${fmtInput(s.goal) || '0'}"></span></label>
+  </section>
+  <section class="panel set">
+    <h3>${esc(t.categories)}</h3>
+    <ul class="cat-list">${cats}</ul>
+    <button class="ghost add-cat" data-action="addCat">${esc(t.addCategory)}</button>
+  </section>
+  <section class="panel set">
+    <h3>${esc(t.language)}</h3>
+    <div class="seg" role="group" aria-label="${esc(t.language)}">
+      <button data-action="lang" data-lang="en" aria-pressed="${LANG === 'en'}">English</button>
+      <button data-action="lang" data-lang="ja" aria-pressed="${LANG === 'ja'}">日本語</button>
+    </div>
+  </section>
+  <section class="panel set">
+    <h3>${esc(t.data)}</h3>
+    <p class="sync ${sl.cls}" id="syncLine">${esc(sl.txt)}</p>
+    ${SYNC === 'cloud' ? '' : `<p class="help" style="margin:0 0 12px">${esc(t.backupHelp)}</p>`}
+    <div class="data-btns">
+      <button class="secondary" data-action="backup">${esc(t.backup)}</button>
+      ${SYNC === 'cloud' ? '' : `<button class="secondary" data-action="restore">${esc(t.restore)}</button>`}
+      <button class="secondary" data-action="export">${esc(t.exportCsv)}</button>
+    </div>
+    ${STANDALONE ? '' : `<p class="help" style="margin-top:12px">${esc(t.homeTip)}</p>`}
+    <button class="link-danger" data-action="deleteAll">${esc(t.deleteAll)}</button>
+  </section>`;
+}
+
+/* ================= setup ================= */
+function showSetup() {
+  const el = $('#setup');
+  if (el.hidden) {
+    el.hidden = false;
+    $('#setupDate').value = today(); $('#setupDate').max = today();
+  }
+  document.body.classList.add('locked');
+  el.querySelectorAll('[data-action="setupLang"]').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang === LANG));
+  const cur = parseAmount($('#setupAmt').value);
+  $('#quickAmts').innerHTML = [3000, 5000, 7000, 10000].map(v => `<button data-action="setupAmt" data-v="${v}" aria-pressed="${cur === v}">${fmt(v)}</button>`).join('');
+}
+function hideSetup() {
+  const el = $('#setup');
+  if (!el.hidden) { el.hidden = true; }
+  if ($('#sheet').hidden && $('#scanner').hidden) document.body.classList.remove('locked');
+}
+
+/* ================= add / edit sheet ================= */
+let SHEET = { id: null, cat: '' };
+function renderChips() {
+  $('#catChips').innerHTML = S.settings.categories.map(c => `<button class="chip" style="--c:${c.color}" data-action="pickCat" data-id="${esc(c.id)}" aria-pressed="${c.id === SHEET.cat}">${esc(c.emoji)} ${esc(catName(c))}</button>`).join('');
+}
+function openSheet(id) {
+  const t = T();
+  const e = id ? S.expenses[id] : null;
+  SHEET = { id: e ? e.id : null, cat: e ? e.cat : (S.settings.lastCat && S.settings.categories.some(c => c.id === S.settings.lastCat) ? S.settings.lastCat : S.settings.categories[0].id) };
+  $('#sheetTitle').textContent = e ? t.editSpending : t.addSpending;
+  $('#amtInput').value = e ? fmtInput(e.amount) : '';
+  $('#noteInput').value = e ? e.note : '';
+  $('#dateInput').value = e ? e.date : today();
+  $('#dateInput').max = today(); $('#dateInput').min = S.settings.startDate;
+  $('#delBtn').hidden = !e;
+  $('#saveBtn').textContent = e ? t.saveChanges : t.addSpending;
+  $('#amtErr').hidden = true;
+  $('#scanBtn').hidden = !SCAN_OK || !!e;
+  renderChips();
+  $('#sheet').hidden = false;
+  document.body.classList.add('locked');
+  setTimeout(() => { if (!e) $('#amtInput').focus(); }, 30);
+}
+function closeSheet() {
+  $('#sheet').hidden = true;
+  if ($('#scanner').hidden) document.body.classList.remove('locked');
+}
+function saveExpense() {
+  const t = T();
+  const amount = parseAmount($('#amtInput').value);
+  if (amount <= 0) { $('#amtErr').textContent = t.amountErr; $('#amtErr').hidden = false; $('#amtInput').focus(); return; }
+  let date = $('#dateInput').value;
+  if (!ISO_RE.test(date)) date = today();
+  if (date > today()) date = today();
+  if (date < S.settings.startDate) date = S.settings.startDate;
+  const prev = SHEET.id ? S.expenses[SHEET.id] : null;
+  const e = { id: SHEET.id || uid(), date, amount, cat: SHEET.cat, note: $('#noteInput').value.trim().slice(0, 120), ts: prev ? prev.ts : Date.now() };
+  putExpense(e);
+  if (S.settings.lastCat !== SHEET.cat) { S.settings.lastCat = SHEET.cat; writeSettingsSoon(); }
+  closeSheet();
+  toast(prev ? t.saved : t.added);
+  render();
+}
+
+/* ================= receipt scanner ================= */
+let SAMPLE = null, SCAN_OK = false, DOWNLOADS = null;
+const SCAN = { stream: null, ctl: null, result: null, mode: 'split', oneCat: '' };
+
+function setScanUI(state, msg) {
+  const sc = $('#scanner');
+  sc.classList.toggle('reading', state === 'reading');
+  sc.classList.toggle('reviewing', state === 'review' || state === 'error');
+  $('#scanMsg').textContent = msg || '';
+  $('#shutterBtn').hidden = state !== 'camera';
+  $('#pickBtn').hidden = !(state === 'camera' || state === 'nocamera' || state === 'error');
+  $('#stopBtn').hidden = state !== 'reading';
+  $('#scanVideo').hidden = !(state === 'camera');
+  $('#scanStill').hidden = state === 'camera' || !$('#scanStill').src;
+  if (state !== 'review') $('#review').hidden = true;
+  if (state === 'error') {
+    $('#review').hidden = false;
+    $('#review').innerHTML = `<div class="grab"></div><div class="err-box" role="alert">${esc(msg)}</div>
+      <div class="rv-actions"><button class="primary" data-action="scanAgain">${esc(T().scanAgain)}</button><button class="secondary" data-action="pickPhoto">${esc(T().choosePhoto)}</button></div>`;
+    $('#scanMsg').textContent = '';
+  }
+}
+async function startCamera() {
+  const t = T();
+  stopStream();
+  try {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('no camera');
+    SCAN.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
+    if ($('#scanner').hidden) { stopStream(); return; }
+    const v = $('#scanVideo');
+    v.srcObject = SCAN.stream;
+    await v.play().catch(() => {});
+    setScanUI('camera', t.scanHint);
+  } catch (e) {
+    setScanUI('nocamera', t.noCamera);
+  }
+}
+function stopStream() {
+  if (SCAN.stream) { SCAN.stream.getTracks().forEach(tr => tr.stop()); SCAN.stream = null; }
+  const v = $('#scanVideo'); if (v) v.srcObject = null;
+}
+function openScanner() {
+  if (!SCAN_OK) return;
+  closeSheet();
+  const st = $('#scanStill'); if (st.src) { URL.revokeObjectURL(st.src); st.removeAttribute('src'); }
+  $('#scanner').hidden = false;
+  document.body.classList.add('locked');
+  setScanUI('camera', '');
+  startCamera();
+}
+function closeScanner() {
+  if (SCAN.ctl) SCAN.ctl.abort();
+  stopStream();
+  $('#scanner').hidden = true;
+  $('#review').hidden = true;
+  if ($('#sheet').hidden) document.body.classList.remove('locked');
+}
+async function captureFrame() {
+  const v = $('#scanVideo');
+  if (!v.videoWidth) return;
+  const scale = Math.min(1, 2200 / Math.max(v.videoWidth, v.videoHeight));
+  const c = document.createElement('canvas');
+  c.width = Math.round(v.videoWidth * scale); c.height = Math.round(v.videoHeight * scale);
+  c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+  const blob = await new Promise(res => c.toBlob(res, 'image/jpeg', 0.9));
+  if (!blob) return;
+  showStill(blob);
+  stopStream();
+  readReceipt(blob);
+}
+function showStill(blob) {
+  const st = $('#scanStill');
+  if (st.src) URL.revokeObjectURL(st.src);
+  st.src = URL.createObjectURL(blob);
+  st.hidden = false;
+}
+function receiptPrompt() {
+  const cats = S.settings.categories.map(c => `${c.id} = ${catName(c)}`).join('\n');
+  const firstId = (S.settings.categories.find(c => c.key === 'food') || S.settings.categories[0]).id;
+  return `This image is a photo of a shop receipt, most likely Japanese. Read it and reply with only one JSON object in this shape:
+{"store": string or null, "date": "YYYY-MM-DD" or null, "total": integer or null, "items": [{"name": string, "amount": integer, "category": string}]}
+
+Rules:
+- Amounts are Japanese yen as plain integers, with no symbols or commas.
+- "total" is the final amount paid (合計 / お支払い), after discounts and including tax.
+- Each item "amount" is that line's price after its own discount (値引 / 割引). If a discount can't be matched to an item, add it as its own item with a negative amount.
+- If tax is added on top (外税 / 消費税 shown separately and not included in item prices), add one item named "${T().taxOther}" so the items add up to the total. Never add tax that is already included (内税).
+- Skip lines that aren't purchases: change (お釣り), amount tendered (お預り), points, card or member numbers, subtotals and totals.
+- Keep item names short, in the receipt's own language.
+- "category" must be exactly one of these ids, picking the best fit:
+${cats}
+- If the image isn't a receipt or can't be read, reply {"store": null, "date": null, "total": null, "items": []}.
+
+Example: {"store": "FamilyMart", "date": "2026-12-01", "total": 648, "items": [{"name": "おにぎり 鮭", "amount": 162, "category": "${firstId}"}]}`;
+}
+async function readReceipt(blob) {
+  const t = T();
+  setScanUI('reading', t.reading);
+  SCAN.ctl = new AbortController();
+  try {
+    const data = await SAMPLE.json(receiptPrompt(), { images: [blob], signal: SCAN.ctl.signal });
+    SCAN.ctl = null;
+    const r = normReceipt(data);
+    if (!r.items.length) { setScanUI('error', t.errEmpty); return; }
+    SCAN.result = r;
+    const catSums = {};
+    r.items.forEach(it => { catSums[it.cat] = (catSums[it.cat] || 0) + it.amount; });
+    SCAN.oneCat = Object.entries(catSums).sort((a, b) => b[1] - a[1])[0][0];
+    SCAN.mode = Object.keys(catSums).length > 1 ? 'split' : 'one';
+    renderReview();
+  } catch (e) {
+    SCAN.ctl = null;
+    const code = e && e.code;
+    if (code === 'cancelled') { if (!$('#scanner').hidden) { $('#scanStill').hidden = true; setScanUI('camera', ''); startCamera(); } return; }
+    if (code === 'not_granted' || code === 'sampling_disabled' || code === 'images_unavailable' || code === 'not_declared' || code === 'capability_disabled' || code === 'capability_removed') {
+      SCAN_OK = false; setScanUI('error', t.errNotGranted); return;
+    }
+    if (code === 'rate_limited') { setScanUI('error', t.errRate); return; }
+    if (code === 'image_rejected') { setScanUI('error', t.errImage); return; }
+    setScanUI('error', t.errRead);
+  }
+}
+function normReceipt(data) {
+  const ids = S.settings.categories.map(c => c.id);
+  const fallback = (S.settings.categories.find(c => c.key === 'food') || S.settings.categories[0]).id;
+  const raw = data && Array.isArray(data.items) ? data.items : [];
+  let items = raw.map(it => ({
+    name: String((it && it.name) || '').slice(0, 60),
+    amount: Math.round(Number(toHalf(it && it.amount).toString().replace(/[^0-9.\-]/g, ''))),
+    cat: it && ids.includes(it.category) ? it.category : fallback,
+  })).filter(it => Number.isFinite(it.amount) && it.amount !== 0);
+  let total = Math.round(Number(data && data.total));
+  const sum = items.reduce((s, it) => s + it.amount, 0);
+  if (!Number.isFinite(total) || total <= 0) total = sum;
+  if (items.length && total > 0 && sum !== total && Math.abs(total - sum) < total) {
+    const bySum = {};
+    items.forEach(it => { bySum[it.cat] = (bySum[it.cat] || 0) + it.amount; });
+    const bigCat = Object.entries(bySum).sort((a, b) => b[1] - a[1])[0][0];
+    items.push({ name: T().taxOther, amount: total - sum, cat: bigCat });
+  }
+  const store = data && typeof data.store === 'string' ? data.store.slice(0, 40) : '';
+  if (!items.length && total > 0) items = [{ name: store || T().total, amount: total, cat: fallback }];
+  let date = data && typeof data.date === 'string' ? data.date.replace(/[\/.]/g, '-').trim() : '';
+  if (/^\d{4}-\d{1,2}-\d{1,2}$/.test(date)) { const [y, m, d] = date.split('-').map(Number); date = `${y}-${pad(m)}-${pad(d)}`; }
+  if (!ISO_RE.test(date) || date > today() || date < S.settings.startDate) date = today();
+  return { store, date, total, items };
+}
+function reviewGroups() {
+  const g = {};
+  SCAN.result.items.forEach(it => { if (!g[it.cat]) g[it.cat] = { amount: 0, names: [] }; g[it.cat].amount += it.amount; if (it.name) g[it.cat].names.push(it.name); });
+  return Object.entries(g).filter(([, v]) => v.amount > 0);
+}
+function reviewSum() { return SCAN.result.items.reduce((s, it) => s + (Number.isFinite(it.amount) ? it.amount : 0), 0); }
+function renderReview() {
+  const t = T(), r = SCAN.result;
+  setScanUI('review', '');
+  const opts = sel => S.settings.categories.map(c => `<option value="${esc(c.id)}"${c.id === sel ? ' selected' : ''}>${esc(c.emoji + ' ' + catName(c))}</option>`).join('');
+  const items = r.items.map((it, i) => `<li class="rv-item">
+      <input class="rv-name" data-rv="name" data-i="${i}" value="${esc(it.name)}" aria-label="${esc(t.itemName)}">
+      <button class="rv-rm" data-action="rvRemove" data-i="${i}" aria-label="${esc(t.removeItem)}">×</button>
+      <select data-rv="cat" data-i="${i}" aria-label="${esc(t.category)}">${opts(it.cat)}</select>
+      <input class="rv-amt" data-rv="amount" data-i="${i}" inputmode="numeric" value="${it.amount < 0 ? '-' : ''}${fmtInput(Math.abs(it.amount))}" aria-label="${esc(t.total)}">
+    </li>`).join('');
+  const rv = $('#review');
+  rv.hidden = false;
+  rv.innerHTML = `<div class="grab"></div>
+    <div class="rv-top">
+      <input class="rv-store" id="rvStore" value="${esc(r.store)}" placeholder="${esc(t.store)}" aria-label="${esc(t.store)}">
+      <input type="date" id="rvDate" value="${r.date}" max="${today()}" min="${S.settings.startDate}" aria-label="${esc(t.date)}">
+    </div>
+    <ul class="rv-items">${items}</ul>
+    <div class="rv-sum"><span>${esc(t.total)}</span><strong id="rvTotal">${fmt(reviewSum())}</strong></div>
+    <p class="rv-note" id="rvNote"></p>
+    <h3 class="field-label">${esc(t.saveAs)}</h3>
+    <div class="seg" role="group" aria-label="${esc(t.saveAs)}">
+      <button data-action="rvMode" data-mode="split" aria-pressed="${SCAN.mode === 'split'}">${esc(t.split)}</button>
+      <button data-action="rvMode" data-mode="one" aria-pressed="${SCAN.mode === 'one'}">${esc(t.one)}</button>
+    </div>
+    <div id="rvModeBody"></div>
+    <div class="rv-actions">
+      <button class="primary" data-action="rvAdd" id="rvAddBtn"></button>
+      <button class="secondary" data-action="scanAgain">${esc(t.scanAgain)}</button>
+    </div>`;
+  updateReviewSummary();
+}
+function updateReviewSummary() {
+  const t = T(), r = SCAN.result;
+  const sum = reviewSum();
+  $('#rvTotal').textContent = fmt(sum);
+  $('#rvNote').textContent = r.total && r.total !== sum ? t.receiptTotal(fmt(r.total)) : '';
+  const body = $('#rvModeBody');
+  let n = 0;
+  if (SCAN.mode === 'split') {
+    const groups = reviewGroups();
+    n = groups.length;
+    body.innerHTML = `<ul class="rv-preview">${groups.map(([id, v]) => { const c = catById(id); return `<li><span>${esc(c.emoji)} ${esc(catName(c))}</span><b>${fmt(v.amount)}</b></li>`; }).join('')}</ul>`;
+  } else {
+    n = sum > 0 ? 1 : 0;
+    const sel = S.settings.categories.map(c => `<option value="${esc(c.id)}"${c.id === SCAN.oneCat ? ' selected' : ''}>${esc(c.emoji + ' ' + catName(c))}</option>`).join('');
+    body.innerHTML = `<select class="rv-onecat" id="rvOneCat" aria-label="${esc(t.category)}">${sel}</select>`;
+  }
+  const btn = $('#rvAddBtn');
+  btn.textContent = t.addN(n);
+  btn.disabled = n === 0;
+}
+function addFromReview() {
+  const t = T(), r = SCAN.result;
+  const store = ($('#rvStore').value || '').trim();
+  let date = $('#rvDate').value;
+  if (!ISO_RE.test(date) || date > today() || date < S.settings.startDate) date = today();
+  const now = Date.now();
+  let count = 0;
+  if (SCAN.mode === 'split') {
+    reviewGroups().forEach(([cat, v], i) => {
+      const names = v.names.join(', ');
+      const note = (store ? (names ? `${store}: ${names}` : store) : names).slice(0, 120);
+      putExpense({ id: uid(), date, amount: v.amount, cat, note, ts: now + i });
+      count++;
+    });
+  } else {
+    const sum = reviewSum();
+    if (sum > 0) { putExpense({ id: uid(), date, amount: sum, cat: SCAN.oneCat, note: store || r.items.map(i => i.name).join(', ').slice(0, 120), ts: now }); count = 1; }
+  }
+  closeScanner();
+  if (count) toast(t.addedN(count));
+  render();
+}
+
+/* ================= confirm + toast ================= */
+function confirmBox(msg, okLabel) {
+  return new Promise(res => {
+    const box = $('#confirm');
+    $('#confirmMsg').textContent = msg;
+    $('#confirmYes').textContent = okLabel || T().del;
+    $('#confirmNo').textContent = T().cancel;
+    box.hidden = false;
+    const done = v => { box.hidden = true; $('#confirmYes').onclick = null; $('#confirmNo').onclick = null; res(v); };
+    $('#confirmYes').onclick = () => done(true);
+    $('#confirmNo').onclick = () => done(false);
+    $('#confirmNo').focus();
+  });
+}
+let toastTimer = null;
+function toast(msg) {
+  const el = $('#toast');
+  el.textContent = msg; el.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+/* ================= events ================= */
+function setTab(tab) {
+  TAB = tab;
+  if (tab !== 'home') animatedOnce = true;
+  window.scrollTo(0, 0);
+  render();
+}
+document.addEventListener('click', async ev => {
+  const el = ev.target.closest('[data-action]');
+  if (!el) {
+    if (ev.target === $('#sheet')) closeSheet();
+    return;
+  }
+  const a = el.dataset.action, t = T();
+  switch (a) {
+    case 'tab': setTab(el.dataset.tab); break;
+    case 'add': openSheet(); break;
+    case 'edit': openSheet(el.dataset.id); break;
+    case 'closeSheet': closeSheet(); break;
+    case 'pickCat': SHEET.cat = el.dataset.id; renderChips(); break;
+    case 'saveExpense': saveExpense(); break;
+    case 'deleteExpense': {
+      const id = SHEET.id; if (!id) break;
+      if (await confirmBox(t.confirmDelete)) { removeExpense(id); closeSheet(); toast(t.deleted); render(); }
+      break;
+    }
+    case 'openScanner': openScanner(); break;
+    case 'closeScanner': closeScanner(); break;
+    case 'capture': captureFrame(); break;
+    case 'pickPhoto': $('#scanFile').click(); break;
+    case 'stopRead': if (SCAN.ctl) SCAN.ctl.abort(); break;
+    case 'scanAgain': {
+      const st = $('#scanStill'); if (st.src) { URL.revokeObjectURL(st.src); st.removeAttribute('src'); }
+      setScanUI('camera', ''); startCamera(); break;
+    }
+    case 'rvMode': SCAN.mode = el.dataset.mode; el.parentNode.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b === el)); updateReviewSummary(); break;
+    case 'rvRemove': SCAN.result.items.splice(+el.dataset.i, 1); if (!SCAN.result.items.length) { setScanUI('error', t.errEmpty); } else renderReview(); break;
+    case 'rvAdd': addFromReview(); break;
+    case 'prevMonth': VIEW_MONTH = shiftMonth(VIEW_MONTH, -1); EXPANDED.clear(); CAL_SEL = null; render(); break;
+    case 'nextMonth': VIEW_MONTH = shiftMonth(VIEW_MONTH, 1); EXPANDED.clear(); CAL_SEL = null; render(); break;
+    case 'toggleDay': { const d = el.dataset.date; if (EXPANDED.has(d)) EXPANDED.delete(d); else EXPANDED.add(d); renderHistory(); break; }
+    case 'calDay': {
+      CAL_SEL = el.dataset.date;
+      el.parentNode.querySelectorAll('.cal-d.sel').forEach(b => b.classList.remove('sel'));
+      el.classList.add('sel');
+      const note = $('#calNote'); if (note) note.textContent = calText(CAL_SEL);
+      break;
+    }
+    case 'scope': SETTING_SCOPE = el.dataset.scope; el.parentNode.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b === el)); break;
+    case 'updateDaily': {
+      const v = parseAmount($('#setDaily').value);
+      const s = S.settings, t0 = today();
+      if (SETTING_SCOPE === 'all') s.allowances = [{ from: s.startDate, amount: v }];
+      else { s.allowances = s.allowances.filter(x => x.from < t0); s.allowances.push({ from: t0, amount: v }); }
+      writeSettings(); toast(t.updated); document.activeElement && document.activeElement.blur(); render(); break;
+    }
+    case 'cycleColor': {
+      const c = S.settings.categories.find(x => x.id === el.dataset.id); if (!c) break;
+      const i = PALETTE.indexOf(c.color.toUpperCase());
+      c.color = PALETTE[(i + 1) % PALETTE.length];
+      el.style.setProperty('--c', c.color);
+      writeSettingsSoon(); break;
+    }
+    case 'delCat': {
+      if (S.settings.categories.length <= 1) { toast(t.cantDeleteLast); break; }
+      const id = el.dataset.id;
+      const used = Object.values(S.expenses).some(e => e.cat === id);
+      if (used && !(await confirmBox(t.confirmDelCat))) break;
+      S.settings.categories = S.settings.categories.filter(c => c.id !== id);
+      writeSettings(); renderSettings(); break;
+    }
+    case 'addCat': {
+      const used = new Set(S.settings.categories.map(c => c.color));
+      const color = PALETTE.find(p => !used.has(p)) || PALETTE[S.settings.categories.length % PALETTE.length];
+      S.settings.categories.push({ id: 'c' + Date.now().toString(36), key: '', emoji: '🏷️', color, name: t.newCategory });
+      writeSettings(); renderSettings();
+      const inputs = document.querySelectorAll('.cat-name'); const last = inputs[inputs.length - 1]; if (last) { last.focus(); last.select(); }
+      break;
+    }
+    case 'lang': LANG = el.dataset.lang; S.settings.lang = LANG; writeSettings(); render(); break;
+    case 'export': exportCsv(); break;
+    case 'backup': backupData(); break;
+    case 'restore': $('#restoreFile').value = ''; $('#restoreFile').click(); break;
+    case 'deleteAll': {
+      if (!(await confirmBox(t.confirmDeleteAll))) break;
+      const ids = Object.keys(S.expenses);
+      S.expenses = {}; S.settings = null; S.synced = false;
+      saveLocal();
+      if (EXP_COL) { for (const id of ids) { try { await EXP_COL.doc(id).delete(); } catch (e) { /* keep going */ } } }
+      if (SET_REF) { try { await SET_REF.delete(); } catch (e) { /* ignore */ } }
+      S.synced = !!SET_REF; saveLocal();
+      toast(t.allDeleted); TAB = 'home'; animatedOnce = false; render(); break;
+    }
+    case 'setupLang': LANG = el.dataset.lang; applyLang(); showSetup(); break;
+    case 'setupAmt': $('#setupAmt').value = fmtInput(+el.dataset.v); showSetup(); break;
+    case 'setupGo': {
+      const amt = parseAmount($('#setupAmt').value) || 5000;
+      let sd = $('#setupDate').value; if (!ISO_RE.test(sd) || sd > today()) sd = today();
+      S.settings = normSettings({ setupDone: true, lang: LANG, startDate: sd, allowances: [{ from: sd, amount: amt }], categories: defaultCats(), carryOver: false, goal: 0 });
+      writeSettings(); TAB = 'home'; animatedOnce = false; render(); break;
+    }
+  }
+});
+
+document.addEventListener('input', ev => {
+  const el = ev.target;
+  if (el.id === 'amtInput') { $('#amtErr').hidden = true; return; }
+  if (el.id === 'setupAmt') {
+    const n = parseAmount(el.value);
+    document.querySelectorAll('#quickAmts button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.v === n));
+    return;
+  }
+  if (el.dataset && el.dataset.field && el.dataset.id) {
+    const c = S.settings.categories.find(x => x.id === el.dataset.id); if (!c) return;
+    if (el.dataset.field === 'name') { c.name = el.value.slice(0, 30); }
+    else if (el.dataset.field === 'emoji') { c.emoji = el.value.slice(0, 8) || '•'; }
+    writeSettingsSoon();
+    return;
+  }
+  if (el.dataset && el.dataset.rv && SCAN.result) {
+    const it = SCAN.result.items[+el.dataset.i]; if (!it) return;
+    if (el.dataset.rv === 'name') it.name = el.value.slice(0, 60);
+    else if (el.dataset.rv === 'amount') { const neg = /^\s*[-−]/.test(el.value); it.amount = parseAmount(el.value) * (neg ? -1 : 1); }
+    updateReviewSummary();
+  }
+});
+document.addEventListener('change', ev => {
+  const el = ev.target;
+  if (el.id === 'restoreFile') { const f = el.files && el.files[0]; el.value = ''; if (f) restoreData(f); return; }
+  if (el.id === 'setStart' && ISO_RE.test(el.value)) {
+    S.settings.startDate = minS(el.value, today()); writeSettings(); el.blur(); render(); return;
+  }
+  if (el.id === 'setCarry') { S.settings.carryOver = el.checked; writeSettings(); return; }
+  if (el.id === 'setGoal') { S.settings.goal = parseAmount(el.value); el.value = fmtInput(S.settings.goal) || '0'; writeSettings(); return; }
+  if (el.id === 'rvOneCat') { SCAN.oneCat = el.value; return; }
+  if (el.dataset && el.dataset.rv === 'cat' && SCAN.result) { const it = SCAN.result.items[+el.dataset.i]; if (it) { it.cat = el.value; updateReviewSummary(); } return; }
+  if (el.id === 'scanFile') {
+    const f = el.files && el.files[0];
+    el.value = '';
+    if (!f || !SAMPLE) return;
+    if ($('#scanner').hidden) { $('#scanner').hidden = false; document.body.classList.add('locked'); }
+    stopStream(); showStill(f); readReceipt(f);
+  }
+});
+document.addEventListener('focusout', ev => {
+  const el = ev.target;
+  if (el.id === 'amtInput' || el.id === 'setupAmt' || el.id === 'setDaily') { const n = parseAmount(el.value); el.value = fmtInput(n); }
+  if (el.dataset && el.dataset.field === 'name' && TAB === 'settings') { setTimeout(() => { if (!$('#view-settings').contains(document.activeElement)) renderSettingsSafe(); }, 0); }
+});
+document.addEventListener('keydown', ev => {
+  if (ev.key === 'Escape') {
+    if (!$('#confirm').hidden) { $('#confirmNo').click(); return; }
+    if (!$('#scanner').hidden) { closeScanner(); return; }
+    if (!$('#sheet').hidden) { closeSheet(); return; }
+  }
+  if (ev.key === 'Enter' && ev.target.id === 'amtInput') { ev.preventDefault(); saveExpense(); }
+});
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') render(); });
+function scheduleMidnight() {
+  const now = new Date(), next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 5);
+  setTimeout(() => { render(); scheduleMidnight(); }, next - now);
+}
+
+/* ================= files: backup, restore, CSV ================= */
+// Save a text file: claude.ai downloads when running there, else the share sheet
+// (on iPhone: Save to Files), else a plain browser download. Throws { code: 'declined' } on cancel.
+async function saveFile(filename, text, type) {
+  if (DOWNLOADS) { await DOWNLOADS.save({ filename, data: text }); return; }
+  const file = new File([text], filename, { type });
+  if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file] }); return; }
+    catch (e) {
+      if (e && e.name === 'AbortError') { const d = new Error('declined'); d.code = 'declined'; throw d; }
+      /* share not allowed here: fall back to a download */
+    }
+  }
+  const url = URL.createObjectURL(file);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename; a.hidden = true;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+
+async function exportCsv() {
+  const t = T();
+  const rows = Object.values(S.expenses).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : a.ts - b.ts);
+  const q = v => `"${String(v).replace(/"/g, '""')}"`;
+  const lines = ['date,amount,category,note'].concat(rows.map(e => [e.date, e.amount, q(catName(catById(e.cat))), q(e.note)].join(',')));
+  try {
+    await saveFile(`daily-wallet-${today()}.csv`, '\uFEFF' + lines.join('\n'), 'text/csv');
+    toast(t.exported);
+  } catch (e) {
+    if (!e || e.code !== 'declined') toast(t.exportErr);
+  }
+}
+
+async function backupData() {
+  const t = T();
+  const body = JSON.stringify({ app: 'daily-wallet', version: 1, savedAt: new Date().toISOString(), settings: S.settings, expenses: S.expenses });
+  try {
+    await saveFile(`daily-wallet-backup-${today()}.json`, body, 'application/json');
+    toast(t.backedUp);
+  } catch (e) {
+    if (!e || e.code !== 'declined') toast(t.exportErr);
+  }
+}
+
+async function restoreData(file) {
+  const t = T();
+  let o = null;
+  try { o = JSON.parse(await file.text()); } catch (e) { o = null; }
+  if (!o || o.app !== 'daily-wallet' || !o.settings || !o.expenses || typeof o.expenses !== 'object') { toast(t.restoreErr); return; }
+  const settings = normSettings(o.settings);
+  if (!settings.setupDone) { toast(t.restoreErr); return; }
+  const expenses = {};
+  for (const [id, e] of Object.entries(o.expenses)) { const n = normExpense(id, e); if (n) expenses[id] = n; }
+  if (!(await confirmBox(t.confirmRestore(Object.keys(expenses).length), t.restoreOk))) return;
+  const oldIds = Object.keys(S.expenses).filter(id => !expenses[id]);
+  S.expenses = expenses; S.settings = settings;
+  saveLocal();
+  if (EXP_COL) {
+    for (const id of oldIds) EXP_COL.doc(id).delete().catch(dbFail);
+    for (const e of Object.values(expenses)) EXP_COL.doc(e.id).set(stripId(e)).catch(dbFail);
+  }
+  writeSettings();
+  if (settings.lang) LANG = settings.lang;
+  toast(T().restored); TAB = 'home'; animatedOnce = false; render();
+}
+
+/* ================= boot ================= */
+loadLocal();
+if (S.settings && S.settings.lang) LANG = S.settings.lang;
+render();
+scheduleMidnight();
+initCloud();
+// Standalone (not claude.ai): work offline, and ask the browser not to clear saved data.
+if (!window.claude && 'serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+  navigator.serviceWorker.register('sw.js').catch(() => { /* offline support unavailable */ });
+}
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+(async () => {
+  if (!window.claude || typeof window.claude.use !== 'function') return;
+  try {
+    const s = await window.claude.use('sample');
+    if (s) {
+      SAMPLE = s;
+      const lim = await s.limits().catch(() => null);
+      SCAN_OK = !!(lim && lim.images);
+      if (SCAN_OK && lim.images.mediaTypes) $('#scanFile').accept = lim.images.mediaTypes.join(',');
+    }
+  } catch (e) { /* no receipt reading */ }
+  try { DOWNLOADS = await window.claude.use('downloads'); } catch (e) { DOWNLOADS = null; }
+  renderSettingsSafe();
+})();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,200 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>RUNNING</title>
+<style>body{font:13px/1.5 ui-monospace,monospace;margin:12px;background:#fff;color:#111}pre{white-space:pre-wrap}iframe{width:375px;height:300px;border:1px solid #ccc}</style>
+<pre id="out"></pre>
+<div id="frames"></div>
+<script>
+/* Test harness for Daily Wallet. The app lives at /app/ (a sub-path, like GitHub Pages). */
+const out = document.getElementById('out');
+let pass = 0, fail = 0;
+const log = s => { out.textContent += s + '\n'; };
+const ok = (cond, name, extra) => { if (cond) pass++; else fail++; log((cond ? 'PASS  ' : 'FAIL  ') + name + (extra !== undefined && !cond ? '  -> ' + extra : '')); };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const until = async (fn, ms = 10000, step = 100) => { const t = Date.now(); for (;;) { let v; try { v = await fn(); } catch (e) { v = null; } if (v) return v; if (Date.now() - t > ms) return null; await sleep(step); } };
+
+const STORE_KEY = 'daily-wallet:v1';
+const SEED = {
+  settings: { v: 1, setupDone: true, lang: 'en', startDate: '2026-12-01', allowances: [{ from: '2026-12-01', amount: 5000 }], carryOver: false, goal: 0 },
+  expenses: {
+    e1: { date: '2026-12-01', amount: 3000, cat: 'c-food', note: 'lunch, "quoted"', ts: 1 },
+    e2: { date: '2026-12-02', amount: 7000, cat: 'c-food', note: '', ts: 2 },
+    e3: { date: '2026-12-03', amount: 2000, cat: 'c-food', note: '', ts: 3 },
+    e4: { date: '2026-12-04', amount: 8000, cat: 'c-food', note: '', ts: 4 },
+    e5: { date: '2026-12-05', amount: 3000, cat: 'c-food', note: '', ts: 5 },
+  },
+  synced: false,
+};
+// Runs inside the app frame before the app: pin "now" to Dec 5, 2026 (the worked example's last day).
+const PRELUDE = `<script>(function(){const R=Date,F=new R(2026,11,5,12,0,0).getTime();
+class D extends R{constructor(...a){if(a.length===0)super(F);else super(...a);}static now(){return F;}}
+window.Date=D;})();<\/script>`;
+
+async function loadApp(html) {
+  const f = document.createElement('iframe');
+  document.getElementById('frames').appendChild(f);
+  const d = f.contentDocument;
+  d.open(); d.write(html.replace('<head>', '<head>' + PRELUDE)); d.close();
+  await sleep(1600); // hero count-up
+  return f;
+}
+
+async function partA() {
+  log('--- A. ledger, backup, restore, CSV (date pinned to Dec 5, 2026) ---');
+  const html = await (await fetch('app/index.html', { cache: 'no-store' })).text();
+  localStorage.clear();
+  localStorage.setItem(STORE_KEY, JSON.stringify(SEED));
+  const f = await loadApp(html);
+  const w = f.contentWindow, d = f.contentDocument;
+  const $ = s => d.querySelector(s);
+  const hero = () => ($('#heroNum') || {}).textContent;
+  const toastText = () => $('#toast').textContent;
+  const click = s => { const el = $(s); if (!el) throw new Error('missing ' + s); el.click(); };
+
+  ok(/2,000/.test(hero()), 'worked example: balance on Dec 5 is 2,000', hero());
+
+  // --- share-sheet path (iPhone) ---
+  click('.tab[data-tab="settings"]'); await sleep(50);
+  ok(!!$('[data-action="backup"]') && !!$('[data-action="restore"]') && !!$('[data-action="export"]'), 'settings shows Back up, Restore and Export CSV');
+  let shared = null, shareMode = 'ok';
+  Object.defineProperty(w.navigator, 'canShare', { configurable: true, value: () => shareMode !== 'none' });
+  Object.defineProperty(w.navigator, 'share', { configurable: true, value: async data => {
+    if (shareMode === 'cancel') throw new w.DOMException('cancelled', 'AbortError');
+    if (shareMode === 'blocked') throw new w.DOMException('nope', 'NotAllowedError');
+    shared = data.files[0];
+  } });
+  let dl = null;
+  w.URL.createObjectURL = file => { dl = { file }; return 'blob:test'; };
+  w.URL.revokeObjectURL = () => {};
+  w.HTMLAnchorElement.prototype.click = function () { if (dl) dl.name = this.download; };
+
+  click('[data-action="backup"]'); await sleep(80);
+  ok(shared && /^daily-wallet-backup-2026-12-05\.json$/.test(shared.name), 'backup: shares a dated .json file', shared && shared.name);
+  const backupText = shared ? await shared.text() : '';
+  let b = null; try { b = JSON.parse(backupText); } catch (e) {}
+  ok(b && b.app === 'daily-wallet' && Object.keys(b.expenses).length === 5 && b.settings.startDate === '2026-12-01', 'backup: file holds settings and all 5 expenses');
+  ok(toastText() === 'Backup saved', 'backup: shows "Backup saved"', toastText());
+  const backupFile = shared;
+
+  // cancel: no toast, no download
+  $('#toast').textContent = ''; shared = null; dl = null; shareMode = 'cancel';
+  click('[data-action="backup"]'); await sleep(80);
+  ok(toastText() === '' && dl === null, 'backup: cancelling the share sheet is silent', toastText());
+
+  // share refused -> plain download
+  shareMode = 'blocked'; dl = null;
+  click('[data-action="backup"]'); await sleep(80);
+  ok(dl && dl.name === 'daily-wallet-backup-2026-12-05.json' && toastText() === 'Backup saved', 'backup: falls back to a download when sharing is refused', dl && dl.name);
+
+  // no share support at all -> plain download
+  shareMode = 'none'; dl = null; $('#toast').textContent = '';
+  click('[data-action="export"]'); await sleep(80);
+  const csv = dl ? await dl.file.text() : '';
+  const csvBuf = dl ? new Uint8Array(await dl.file.arrayBuffer()) : [];
+  ok(dl && dl.name === 'daily-wallet-2026-12-05.csv', 'csv: downloads a dated .csv when share is unavailable', dl && dl.name);
+  ok(csvBuf[0] === 0xEF && csvBuf[1] === 0xBB && csvBuf[2] === 0xBF, 'csv: starts with a byte-order mark (opens cleanly in Excel)');
+  const lines = csv.replace(/^﻿/, '').split('\n');
+  ok(lines[0] === 'date,amount,category,note' && lines.length === 6, 'csv: header plus 5 rows', lines.length);
+  ok(lines[1] === '2026-12-01,3000,"Food","lunch, ""quoted"""', 'csv: quotes and commas are escaped', lines[1]);
+  ok(toastText() === 'CSV saved', 'csv: shows "CSV saved"', toastText());
+  shareMode = 'ok';
+
+  // --- restore ---
+  const give = async file => {
+    const dt = new w.DataTransfer(); dt.items.add(file);
+    const inp = $('#restoreFile'); inp.files = dt.files;
+    inp.dispatchEvent(new w.Event('change', { bubbles: true })); await sleep(120);
+  };
+  await give(new w.File(['{"hello":1}'], 'x.json', { type: 'application/json' }));
+  ok(/isn.t a Daily Wallet backup/.test(toastText()) && $('#confirm').hidden, 'restore: rejects a file that is not a backup', toastText());
+  $('#toast').textContent = '';
+  await give(new w.File(['not json at all'], 'x.json', { type: 'application/json' }));
+  ok(/isn.t a Daily Wallet backup/.test(toastText()) && $('#confirm').hidden, 'restore: rejects a broken file', toastText());
+
+  // wipe, set up again (as on a new phone), then restore
+  click('[data-action="deleteAll"]'); await sleep(80); click('#confirmYes'); await sleep(200);
+  ok(!$('#setup').hidden, 'delete all: back to the setup screen');
+  ok(Object.keys(JSON.parse(localStorage.getItem(STORE_KEY)).expenses).length === 0, 'delete all: storage is empty');
+  click('[data-action="setupGo"]'); await sleep(1600);
+  ok(/5,000/.test(hero()), 'fresh setup: balance is 5,000', hero());
+  click('.tab[data-tab="settings"]'); await sleep(50);
+
+  await give(backupFile);
+  ok(!$('#confirm').hidden && /5 expenses/.test($('#confirmMsg').textContent), 'restore: asks to confirm and says "5 expenses"', $('#confirmMsg').textContent);
+  ok($('#confirmYes').textContent === 'Restore', 'restore: confirm button says "Restore"', $('#confirmYes').textContent);
+  $('#confirmNo').click(); await sleep(120);
+  ok(Object.keys(JSON.parse(localStorage.getItem(STORE_KEY)).expenses).length === 0, 'restore: Cancel changes nothing');
+  await give(backupFile); click('#confirmYes'); await sleep(1700);
+  ok(/2,000/.test(hero()), 'restore: balance is back to 2,000', hero());
+  const st = JSON.parse(localStorage.getItem(STORE_KEY));
+  ok(Object.keys(st.expenses).length === 5 && st.settings.startDate === '2026-12-01' && st.settings.setupDone === true, 'restore: storage has the 5 expenses and original start date');
+  ok(toastText() === 'Backup restored', 'restore: shows "Backup restored"', toastText());
+  const homeMeta = d.querySelector('meta[name="theme-color"]').content;
+  ok(homeMeta === w.getComputedStyle(d.body).getPropertyValue('--hero').trim(), 'theme colour on Home is the hero colour', homeMeta);
+
+  // Japanese strings exist for the new copy
+  click('.tab[data-tab="settings"]'); await sleep(50);
+  click('[data-action="lang"][data-lang="ja"]'); await sleep(80);
+  const txt = $('#view-settings').textContent;
+  ok(/データをバックアップ/.test(txt) && /バックアップから復元/.test(txt) && /この端末にのみ保存/.test(txt), 'japanese: new buttons and help text are translated');
+  click('[data-action="lang"][data-lang="en"]'); await sleep(80);
+
+  const meta = d.querySelector('meta[name="theme-color"]').content;
+  ok(meta === w.getComputedStyle(d.body).getPropertyValue('--bg').trim(), 'theme colour on Settings is the page background', meta);
+  f.remove();
+}
+
+async function partB() {
+  log('--- B. installable + offline (app served from /app/) ---');
+  for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister();
+  for (const k of await caches.keys()) await caches.delete(k);
+
+  const man = await (await fetch('app/manifest.webmanifest', { cache: 'no-store' })).json();
+  ok(man.display === 'standalone' && man.start_url === './' && man.icons.length >= 3, 'manifest: standalone, relative start_url, icons listed');
+  let iconsOk = true;
+  for (const i of man.icons) { const r = await fetch('app/' + i.src, { cache: 'no-store' }); if (!r.ok || !/image\/png/.test(r.headers.get('content-type') || '')) iconsOk = false; }
+  ok(iconsOk, 'manifest: every icon file loads as a PNG');
+
+  const f = document.createElement('iframe');
+  document.getElementById('frames').appendChild(f);
+  const load = src => new Promise(res => { f.onload = () => res(); f.src = src; });
+  await load('app/');
+  const d0 = f.contentDocument;
+  ok(d0.querySelector('link[rel="manifest"]') && d0.querySelector('link[rel="apple-touch-icon"]'), 'page links the manifest and the Home Screen icon');
+  const reg = await until(async () => { const r = await navigator.serviceWorker.getRegistration('/app/'); return r && r.active && r.active.state === 'activated' ? r : null; }, 15000);
+  ok(!!reg, 'service worker: registered and active');
+  ok(reg && new URL(reg.scope).pathname === '/app/', 'service worker: scope is the app folder only', reg && reg.scope);
+  const keys = await until(async () => { const c = await caches.open('daily-wallet-v1'); const k = await c.keys(); return k.length >= 6 ? k : null; }, 8000);
+  ok(!!keys, 'service worker: page, manifest and 3 icons are saved for offline', keys && keys.length);
+
+  await load('app/?r=1');
+  ok(!!(await until(() => f.contentWindow.navigator.serviceWorker.controller, 5000)), 'service worker: controls the app after reload');
+  ok(f.contentDocument.title === 'Daily Wallet' && !!f.contentDocument.querySelector('#view-home'), 'online reload: app loads through the service worker');
+  const fonts = await until(async () => { const c = await caches.open('daily-wallet-fonts'); const k = await c.keys(); return k.length >= 1 ? k : null; }, 6000);
+  ok(!!fonts, 'fonts: saved for offline after the second load', fonts && fonts.length);
+
+  document.title = 'GOING_OFFLINE';
+  await fetch('/__offline', { cache: 'no-store' }).catch(() => {});
+  const down = await until(async () => { try { await fetch('/ping?' + Math.random(), { cache: 'no-store' }); return false; } catch (e) { return true; } }, 10000, 200);
+  ok(!!down, 'server is unreachable (offline simulated)');
+  if (down) {
+    await load('app/?offline=1');
+    let d1 = null; try { d1 = f.contentDocument; } catch (e) {}
+    ok(d1 && d1.title === 'Daily Wallet' && !!d1.querySelector('#view-home'), 'OFFLINE: app still opens from the saved copy', d1 && d1.title);
+    const hero = d1 && d1.querySelector('#heroNum');
+    ok(!!hero, 'OFFLINE: home screen renders the saved balance', hero && hero.textContent);
+    const img = new (f.contentWindow.Image)();
+    const iconOk = await new Promise(res => { img.onload = () => res(true); img.onerror = () => res(false); img.src = 'apple-touch-icon.png'; });
+    ok(iconOk, 'OFFLINE: icon loads from the saved copy');
+    const stillDown = await fetch('/ping?' + Math.random(), { cache: 'no-store' }).then(() => false, () => true);
+    ok(stillDown, 'server was still unreachable when those checks ran');
+  }
+}
+
+(async () => {
+  try { await partA(); } catch (e) { fail++; log('ERROR in A: ' + (e && e.stack || e)); }
+  try { await partB(); } catch (e) { fail++; log('ERROR in B: ' + (e && e.stack || e)); }
+  log(`=== ${pass} passed, ${fail} failed ===`);
+  document.title = 'DONE ' + pass + ' passed ' + fail + ' failed';
+})();
+</script>
